@@ -48,7 +48,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 /**
- * A screen for trying the board out by hand, until the puzzle screen replaces it. The rules are
+ * A screen for trying the board out by hand, reached from Settings in debug builds only. The rules are
  * made up and simple (see [DemoRules]): the two sides take turns, but nothing stops a king from
  * being taken. A capture is marked as a correct move. With "Take moves back" on, every move is
  * marked as wrong and then taken back, the way a wrong puzzle move will be. The chips choose the

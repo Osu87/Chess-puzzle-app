@@ -1,5 +1,31 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Chess Puzzles</string>
-    <string name="placeholder_message">The puzzle board is on its way.</string>
+
+    <!-- Home -->
+    <string name="home_play">Play</string>
+    <string name="home_preparing">Preparing puzzles…</string>
+    <string name="home_prepare_failed">The puzzles could not be prepared.</string>
+    <string name="home_retry">Try again</string>
+
+    <!-- Puzzle -->
+    <string name="side_white">White</string>
+    <string name="side_black">Black</string>
+    <string name="puzzle_loading">Loading a puzzle…</string>
+    <string name="puzzle_you_play">You play %1$s. Your opponent moves first.</string>
+    <string name="puzzle_your_turn">Your turn: find the best move for %1$s.</string>
+    <string name="puzzle_correct">Correct! Keep going.</string>
+    <string name="puzzle_wrong">That\'s not the move. Try again.</string>
+    <string name="puzzle_solved">Solved!</string>
+    <string name="puzzle_rating">Puzzle rating: %1$d</string>
+    <string name="puzzle_none_left">You have seen every puzzle.</string>
+    <string name="puzzle_failed">The puzzle could not be loaded.</string>
+    <string name="puzzle_flip">Flip board</string>
+    <string name="puzzle_next">Next puzzle</string>
+
+    <!-- Settings -->
+    <string name="settings_title">Settings</string>
+    <string name="settings_coordinates">Show coordinates</string>
+    <string name="settings_animations">Animate pieces</string>
+    <string name="settings_board_demo">Board demo (debug builds only)</string>
 </resources>

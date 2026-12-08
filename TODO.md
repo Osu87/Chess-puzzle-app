@@ -25,24 +25,25 @@ item in it is done. See [CLAUDE.md](CLAUDE.md) for the puzzle data and technical
   - **Decided**: an even split in 100-point rating bands, with everything below 500 in the first band and everything from 2,800 up in the last (25 bands, 8,000 puzzles each). Rank by popularity, then number of plays. Prefer puzzles with a rating deviation of 90 or less, and fall back to the rest if a band runs short
   - **Decided**: a script `build_starter_set.py` reads `data/lichess_puzzles.sqlite` and writes the starter database into the app's assets; the file stays out of git. Drop `daily_date`, and add a theme table so theme searches are fast
   - Done when: the starter database has 200,000 puzzles, every band has 8,000, and the file is about 40–60 MB (tell the owner if it's over 80 MB)
-- [ ] Board you can move pieces on, by tapping or dragging
+- [x] Board you can move pieces on, by tapping or dragging
   - Done when: tap-tap and drag both move a piece; illegal moves are refused and the piece goes back
-- [ ] Play the opponent's first move automatically (the stored position is from before the opponent's move)
+- [x] Play the opponent's first move automatically (the stored position is from before the opponent's move)
   - Done when: the puzzle opens with the board turned to the solver's side and the opponent's move is played and highlighted
-- [ ] Check each move against the solution, and let the app make the opponent's replies
+- [x] Check each move against the solution, and let the app make the opponent's replies
   - Done when: a correct move is followed by the opponent's reply; a wrong move is marked, then taken back so the player can try again from the same position
-- [ ] Accept any checkmate on the last move, even if it differs from the stored solution, like Lichess does
+- [x] Accept any checkmate on the last move, even if it differs from the stored solution, like Lichess does
   - Done when: a unit test with a puzzle whose final move has two mating moves accepts both
-- [ ] Pawn promotion choice
+  - Built as: any checkmate by the solver ends the puzzle as solved, at whichever move it comes (a mate ends the game, and Lichess does the same)
+- [x] Pawn promotion choice
   - Done when: promoting shows a choice of queen, rook, bishop and knight; promoting to the wrong piece counts as a wrong move
-- [ ] Flip the board
-- [ ] Show or hide board coordinates
+- [x] Flip the board
+- [x] Show or hide board coordinates
   - **Decided**: shown by default
-- [ ] Piece animations
+- [x] Piece animations
   - **Decided**: on by default
-- [ ] Work offline
+- [x] Work offline
   - Done when: the app works in flight mode from the first launch
-- [ ] Until the rating system exists, pick random puzzles rated 1,400–1,600
+- [x] Until the rating system exists, pick random puzzles rated 1,400–1,600
 
 ## v0.2.0 Rating system
 

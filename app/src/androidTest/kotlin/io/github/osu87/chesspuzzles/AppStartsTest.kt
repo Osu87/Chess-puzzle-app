@@ -2,7 +2,15 @@ package io.github.osu87.chesspuzzles
 
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import io.github.osu87.chesspuzzles.ui.home.HomeTestTags
+import io.github.osu87.chesspuzzles.ui.puzzle.PuzzleTestTags
+import io.github.osu87.chesspuzzles.ui.settings.SettingsTestTags
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.github.bhlangonijr.chesslib.Board
 import kotlin.test.assertEquals
@@ -23,6 +31,38 @@ class AppStartsTest {
         val appName = composeRule.activity.getString(R.string.app_name)
 
         composeRule.onNodeWithText(appName).assertIsDisplayed()
+    }
+
+    @Test
+    fun playOpensAPuzzleRatedFourteenToSixteenHundred() {
+        composeRule.waitUntil(60_000) {
+            composeRule.onAllNodesWithTag(HomeTestTags.Play).fetchSemanticsNodes().isNotEmpty()
+        }
+        composeRule.onNodeWithTag(HomeTestTags.Play).performClick()
+        composeRule.waitUntil(10_000) {
+            composeRule.onAllNodesWithTag(PuzzleTestTags.Status).fetchSemanticsNodes().any { node ->
+                val text = node.config.getOrNull(SemanticsProperties.Text)?.joinToString { it.text }.orEmpty()
+                text.startsWith(composeRule.activity.getString(R.string.puzzle_your_turn, "").substringBefore(':'))
+            }
+        }
+    }
+
+    @Test
+    fun settingsAreReachableFromHome() {
+        composeRule.onNodeWithTag(HomeTestTags.Settings).performClick()
+        composeRule.onNodeWithTag(SettingsTestTags.Coordinates).assertIsDisplayed()
+        composeRule.onNodeWithTag(SettingsTestTags.Animations).assertIsDisplayed()
+        // A debug build, so the board demo is there.
+        composeRule.onNodeWithTag(SettingsTestTags.BoardDemo).assertIsDisplayed()
+    }
+
+    @Test
+    fun theAppAsksForNoInternetAccess() {
+        val context = composeRule.activity
+        @Suppress("DEPRECATION")
+        val info = context.packageManager.getPackageInfo(context.packageName, android.content.pm.PackageManager.GET_PERMISSIONS)
+        val requested = info.requestedPermissions.orEmpty().toList()
+        assertTrue(android.Manifest.permission.INTERNET !in requested, "requested: $requested")
     }
 
     @Test

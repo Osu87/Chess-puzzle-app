@@ -43,6 +43,8 @@ android {
 
     buildFeatures {
         compose = true
+        // BuildConfig.DEBUG keeps the board demo out of release builds.
+        buildConfig = true
     }
 }
 

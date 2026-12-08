@@ -10,8 +10,14 @@ milestone by milestone, and treat each item's "Done when" line as the test for f
 - Layout: a Gradle project at the root with two modules. `:core` is plain Kotlin/JVM (package
   `io.github.osu87.chesspuzzles.core`, tests on JUnit 5). `:app` is the Android app (package
   `io.github.osu87.chesspuzzles`, tests on JUnit 4). Versions live in `gradle/libs.versions.toml`.
-  The data and build scripts (`build_sqlite.py`, `build_starter_set.py`, `build_stockfish.py`)
-  sit at the root.
+  The data and build scripts (`build_sqlite.py`, `build_starter_set.py`, `build_stockfish.py`,
+  `build_pack.py`) sit at the root.
+- `:core` packages: `model`, `chess` (hides chesslib: the app never imports it), `puzzle` (the
+  solving state machine), `rating`, `picker`, `stats`, `themes`, `engine` (UCI), `backup`, `packs`.
+  `:app` packages: `data.puzzles`, `data.settings`, `ui.board`, `ui.home`, `ui.puzzle`,
+  `ui.settings`. Read a package's KDoc before changing or reusing it.
+- On the device the puzzle database is copied from the assets to `noBackupFilesDir/puzzles/`, and
+  copied again only when the shipped file's hash changes.
 - Owner's decisions are marked **Decided** in TODO.md. Lines marked **Proposed** are defaults the
   owner has not confirmed yet: follow them, but don't present them as the owner's choice.
 - Items marked **Owner only** need the owner (testing on their phone, licence acceptance, hosting).
@@ -154,6 +160,11 @@ adb shell am start -n io.github.osu87.chesspuzzles/.MainActivity
 - compileSdk is 37.2 and targetSdk 37. `ndkVersion` in `app/build.gradle.kts` must match the
   installed NDK.
 - On Windows, commit `gradlew` with `git add --chmod=+x gradlew` so it stays executable.
+- In Git Bash, prefix `adb shell` commands that take device paths (`/sdcard/...`) with
+  `MSYS_NO_PATHCONV=1`, or the path is rewritten into a Windows one.
+- `gradlew --stop` stops every Gradle daemon on the PC, including one another agent is using.
+- In `.gitignore`, root-only folders need a leading `/` (`/data/`), or they also hide source
+  packages of the same name.
 
 ## Working rules
 

@@ -1,5 +1,5 @@
 # Puzzle data: the Lichess export and the built SQLite database are far too large for GitHub
-data/
+/data/
 *.sqlite
 *.sqlite.building
 *.zst
