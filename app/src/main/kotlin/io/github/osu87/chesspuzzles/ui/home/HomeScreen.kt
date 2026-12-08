@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
@@ -12,6 +13,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
@@ -21,6 +23,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -37,20 +40,28 @@ object HomeTestTags {
     const val Settings = "home-settings"
     const val Preparing = "home-preparing"
     const val Rating = "home-rating"
+    const val Practice = "home-practice"
+    const val Review = "home-review"
 }
 
 /**
- * The first screen: the app's name, the player's rating and a Play button. While the first launch
- * copies the puzzles it says so instead of Play. Later milestones add themes, review and
- * statistics here.
+ * The first screen: the app's name, the player's rating, and the ways to play: rated puzzles
+ * (the main button), themes and openings, and the review of failed puzzles with how many are
+ * waiting. While the first launch copies the puzzles it says so instead. Statistics come here
+ * next.
  *
  * @param rating The player's rating, or null while it is being read.
+ * @param reviewCount How many puzzles wait on the review list, or null to show no review button
+ *   at all (reviews are switched off, or the list is still being read).
  */
 @Composable
 fun HomeScreen(
     databaseStatus: PuzzleDatabaseProvider.Status,
     rating: PlayerRating?,
+    reviewCount: Int?,
     onPlay: () -> Unit,
+    onPractice: () -> Unit,
+    onReview: () -> Unit,
     onSettings: () -> Unit,
     onRetry: () -> Unit,
     modifier: Modifier = Modifier,
@@ -93,11 +104,43 @@ fun HomeScreen(
                     }
                 }
 
-                is PuzzleDatabaseProvider.Status.Ready -> Button(
-                    onClick = onPlay,
-                    modifier = buttonModifier.testTag(HomeTestTags.Play),
+                is PuzzleDatabaseProvider.Status.Ready -> Column(
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
-                    Text(stringResource(R.string.home_play), style = MaterialTheme.typography.titleMedium)
+                    Button(
+                        onClick = onPlay,
+                        modifier = buttonModifier.heightIn(min = 64.dp).testTag(HomeTestTags.Play),
+                    ) {
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            Text(stringResource(R.string.home_play), style = MaterialTheme.typography.titleLarge)
+                            Text(stringResource(R.string.home_play_hint), style = MaterialTheme.typography.bodySmall)
+                        }
+                    }
+                    FilledTonalButton(
+                        onClick = onPractice,
+                        modifier = buttonModifier.heightIn(min = 56.dp).testTag(HomeTestTags.Practice),
+                    ) {
+                        Text(stringResource(R.string.home_practice), style = MaterialTheme.typography.titleMedium)
+                    }
+                    if (reviewCount != null) {
+                        OutlinedButton(
+                            onClick = onReview,
+                            modifier = buttonModifier.heightIn(min = 56.dp).testTag(HomeTestTags.Review),
+                        ) {
+                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                Text(stringResource(R.string.home_review), style = MaterialTheme.typography.titleMedium)
+                                Text(
+                                    if (reviewCount == 0) {
+                                        stringResource(R.string.home_review_none)
+                                    } else {
+                                        pluralStringResource(R.plurals.home_review_waiting, reviewCount, reviewCount)
+                                    },
+                                    style = MaterialTheme.typography.bodySmall,
+                                )
+                            }
+                        }
+                    }
                 }
             }
             TextButton(onClick = onSettings, modifier = Modifier.testTag(HomeTestTags.Settings)) {

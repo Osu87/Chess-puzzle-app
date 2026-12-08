@@ -4,8 +4,11 @@ import androidx.room.withTransaction
 import io.github.osu87.chesspuzzles.core.model.PuzzleAttempt
 import io.github.osu87.chesspuzzles.core.model.PuzzleOrigin
 import io.github.osu87.chesspuzzles.core.rating.PlayerRating
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.withContext
 
 /** What puzzle picking needs from the player's progress. */
 interface PlayerProgress {
@@ -34,6 +37,17 @@ class ProgressRepository(private val database: ProgressDatabase) : AttemptRecord
 
     /** Every attempt, oldest first. */
     val attempts: Flow<List<PuzzleAttempt>> = dao.attemptsFlow().map { rows -> rows.map { it.toModel() } }
+
+    /**
+     * The review list: puzzles failed and not solved since, oldest failure first. It is kept
+     * whether or not reviews are switched on; the screens decide whether to show it.
+     */
+    val reviewItems: Flow<List<ReviewItem>> =
+        attempts.map { ReviewItems.from(it) }.flowOn(Dispatchers.Default)
+
+    /** The review list now: see [reviewItems]. */
+    suspend fun currentReviewItems(): List<ReviewItem> =
+        withContext(Dispatchers.Default) { ReviewItems.from(allAttempts()) }
 
     /** The attempts of one origin, oldest first (review puzzles, say). */
     fun attempts(origin: PuzzleOrigin): Flow<List<PuzzleAttempt>> =

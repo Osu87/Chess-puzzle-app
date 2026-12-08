@@ -9,6 +9,50 @@
     <string name="home_retry">Try again</string>
     <string name="home_rating_label">Your rating</string>
     <string name="home_rating_provisional">Provisional: it settles after a few more puzzles.</string>
+    <string name="home_play_hint">Puzzles near your rating</string>
+    <string name="home_practice">Themes and openings</string>
+    <string name="home_review">Review failed puzzles</string>
+    <plurals name="home_review_waiting">
+        <item quantity="one">%1$d puzzle waiting</item>
+        <item quantity="other">%1$d puzzles waiting</item>
+    </plurals>
+    <string name="home_review_none">Nothing waiting</string>
+
+    <!-- Practise by theme or opening -->
+    <string name="practice_title">Themes and openings</string>
+    <string name="practice_search">Search themes and openings</string>
+    <string name="practice_search_clear">Clear</string>
+    <string name="practice_tab_themes">Themes</string>
+    <string name="practice_tab_openings">Openings</string>
+    <string name="practice_kind_theme">Theme</string>
+    <string name="practice_kind_opening">Opening</string>
+    <string name="practice_failed">The themes and openings could not be loaded.</string>
+    <string name="practice_no_results">Nothing matches “%1$s”.</string>
+    <string name="practice_hide_variations">Hide</string>
+    <plurals name="practice_show_variations">
+        <item quantity="one">%1$d variation</item>
+        <item quantity="other">%1$d variations</item>
+    </plurals>
+    <plurals name="puzzle_count">
+        <item quantity="one">%1$s puzzle</item>
+        <item quantity="other">%1$s puzzles</item>
+    </plurals>
+
+    <!-- Review -->
+    <string name="review_title">Review failed puzzles</string>
+    <string name="review_explanation">Puzzles you failed and haven\'t solved since. One correct solve takes a puzzle off the list. Reviews don\'t change your rating.</string>
+    <string name="review_empty">Nothing to review. Puzzles you fail will wait here.</string>
+    <plurals name="review_start">
+        <item quantity="one">Review %1$d puzzle</item>
+        <item quantity="other">Review all %1$d, oldest first</item>
+    </plurals>
+    <!-- For example "Failed 8 Dec 2026, 14:05" -->
+    <string name="review_failed_at">Failed %1$s</string>
+    <string name="review_rating">Puzzle rating: %1$d</string>
+    <plurals name="review_rating_times">
+        <item quantity="one">Puzzle rating: %1$d · failed %2$d time</item>
+        <item quantity="other">Puzzle rating: %1$d · failed %2$d times</item>
+    </plurals>
 
     <!-- Puzzle -->
     <string name="side_white">White</string>
@@ -31,6 +75,17 @@
     <string name="puzzle_solution_button">Show solution</string>
     <string name="puzzle_rating">Puzzle rating: %1$d</string>
     <string name="puzzle_none_left">You have seen every puzzle.</string>
+    <string name="puzzle_none_left_practice">You have done every puzzle of %1$s.</string>
+    <string name="puzzle_none_left_review">No more puzzles to review this time.</string>
+    <string name="puzzle_back_to_practice">Back to themes and openings</string>
+    <string name="puzzle_back_to_review">Back to the review list</string>
+    <string name="puzzle_back_home">Back to Home</string>
+    <string name="puzzle_mode_practice">Practising: %1$s</string>
+    <string name="puzzle_mode_review">Reviewing failed puzzles</string>
+    <!-- For example "Win · Review: your rating stays 1508" -->
+    <string name="puzzle_review_result">%1$s · Review: your rating stays %2$s</string>
+    <string name="puzzle_themes">Themes: %1$s</string>
+    <string name="puzzle_opening">Opening: %1$s</string>
     <string name="puzzle_failed">The puzzle could not be loaded.</string>
     <string name="puzzle_flip">Flip board</string>
     <string name="puzzle_next">Next puzzle</string>
@@ -39,5 +94,7 @@
     <string name="settings_title">Settings</string>
     <string name="settings_coordinates">Show coordinates</string>
     <string name="settings_animations">Animate pieces</string>
+    <string name="settings_reviews">Review failed puzzles</string>
+    <string name="settings_reviews_detail">Puzzles you fail come back for another try. While this is off they are hidden, but still kept.</string>
     <string name="settings_board_demo">Board demo (debug builds only)</string>
 </resources>

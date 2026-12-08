@@ -5,15 +5,21 @@ import android.content.Context
 import androidx.datastore.preferences.preferencesDataStore
 import io.github.osu87.chesspuzzles.data.progress.ProgressDatabase
 import io.github.osu87.chesspuzzles.data.progress.ProgressRepository
+import io.github.osu87.chesspuzzles.data.puzzles.PracticeTag
 import io.github.osu87.chesspuzzles.data.puzzles.PuzzleDatabaseProvider
 import io.github.osu87.chesspuzzles.data.puzzles.PuzzleSupplier
 import io.github.osu87.chesspuzzles.data.puzzles.RatedPuzzleSupplier
+import io.github.osu87.chesspuzzles.data.puzzles.ReviewPuzzleSupplier
 import io.github.osu87.chesspuzzles.data.puzzles.SqlitePuzzleDatabase
 import io.github.osu87.chesspuzzles.data.puzzles.StarterDatabaseInstaller
 import io.github.osu87.chesspuzzles.data.settings.SettingsRepository
+import io.github.osu87.chesspuzzles.ui.practice.PracticeCatalogue
+import io.github.osu87.chesspuzzles.ui.practice.PracticeCatalogueLoader
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withContext
 
 private val Context.settingsStore by preferencesDataStore(name = "settings")
 
@@ -40,11 +46,40 @@ class AppContainer(context: Context) {
     /** The player's rating and attempts, in the normal database folder (backed up). */
     val progress = ProgressRepository(ProgressDatabase.open(app))
 
+    /**
+     * Every puzzle handed out in this app run, by rated play and practice alike, so that one
+     * skipped before its result was known doesn't come back in either.
+     */
+    private val shownThisRun = HashSet<String>()
+
     /** Unseen puzzles near the player's rating. */
     val puzzleSupplier: PuzzleSupplier = RatedPuzzleSupplier(
         database = { puzzleDatabase.database() },
         progress = progress,
+        shownThisRun = shownThisRun,
     )
+
+    /** Unseen puzzles with [tag], near the player's rating. */
+    fun practiceSupplier(tag: PracticeTag): PuzzleSupplier = RatedPuzzleSupplier(
+        database = { puzzleDatabase.database() },
+        progress = progress,
+        shownThisRun = shownThisRun,
+        tag = tag,
+    )
+
+    /** The review list's puzzles, oldest first, or [startWith] first. Nothing while reviews are off. */
+    fun reviewSupplier(startWith: String?): PuzzleSupplier = ReviewPuzzleSupplier(
+        database = { puzzleDatabase.database() },
+        reviewIds = { progress.currentReviewItems().map { it.puzzleId } },
+        startWith = startWith,
+        enabled = { settings.settings.first().reviewsEnabled },
+    )
+
+    /** The themes and openings with their puzzle counts, read once per app run, off the main thread. */
+    val practiceCatalogue = PracticeCatalogueLoader {
+        val database = puzzleDatabase.database()
+        withContext(Dispatchers.IO) { PracticeCatalogue(database.tags()) }
+    }
 }
 
 class ChessPuzzlesApp : Application() {

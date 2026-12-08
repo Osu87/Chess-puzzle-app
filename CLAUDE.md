@@ -14,8 +14,11 @@ milestone by milestone, and treat each item's "Done when" line as the test for f
   `build_pack.py`) sit at the root.
 - `:core` packages: `model`, `chess` (hides chesslib: the app never imports it), `puzzle` (the
   solving state machine), `rating`, `picker`, `stats`, `themes`, `engine` (UCI), `backup`, `packs`.
-  `:app` packages: `data.puzzles`, `data.settings`, `ui.board`, `ui.home`, `ui.puzzle`,
-  `ui.settings`. Read a package's KDoc before changing or reusing it.
+  `:app` packages: `data.puzzles`, `data.progress`, `data.settings`, `ui.board`, `ui.home`,
+  `ui.puzzle`, `ui.practice` (theme and opening list), `ui.review` (review list), `ui.settings`.
+  Read a package's KDoc before changing or reusing it.
+- A tag is a `PracticeTag(kind, name)`: the puzzle database's `tags` table is unique on (kind,
+  name), not name, so pick through `PuzzleDatabase.source(kind)` rather than by name alone.
 - On the device the puzzle database is copied from the assets to `noBackupFilesDir/puzzles/`, and
   copied again only when the shipped file's hash changes.
 - Owner's decisions are marked **Decided** in TODO.md. Lines marked **Proposed** are defaults the

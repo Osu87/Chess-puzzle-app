@@ -1,6 +1,7 @@
 package io.github.osu87.chesspuzzles.data.puzzles
 
 import io.github.osu87.chesspuzzles.core.model.Puzzle
+import io.github.osu87.chesspuzzles.core.picker.PuzzleSource
 import io.github.osu87.chesspuzzles.core.rating.PlayerRating
 import io.github.osu87.chesspuzzles.data.progress.PlayerProgress
 import java.io.ByteArrayInputStream
@@ -131,18 +132,46 @@ class StarterDatabaseInstallerTest {
 
 class RatedPuzzleSupplierTest {
 
-    /** 30 puzzles rated 1000, 1050, ..., 2450. */
+    /**
+     * 30 puzzles rated 1000, 1050, ..., 2450. The even ones have the theme `fork`; p3 and p5 have
+     * an opening that is also called `fork`, so a lookup by name alone would mix them up.
+     */
     private class FakeDatabase : PuzzleDatabase {
-        val puzzles = (0 until 30).map { i -> puzzle("p$i", 1000 + 50 * i) }.associateBy { it.id }
+        val puzzles = (0 until 30).map { i ->
+            puzzle(
+                "p$i",
+                1000 + 50 * i,
+                themes = if (i % 2 == 0) listOf("fork") else listOf("pin"),
+                openings = if (i == 3 || i == 5) listOf("fork") else emptyList(),
+            )
+        }.associateBy { it.id }
 
-        override fun ratingBounds(tag: String?) = 1000..2450
+        private fun tagged(tag: String?, kind: TagKind?) = puzzles.values.filter { puzzle ->
+            tag == null ||
+                (kind != TagKind.OPENING && tag in puzzle.themes) ||
+                (kind != TagKind.THEME && tag in puzzle.openingTags)
+        }
+
+        private fun bounds(tag: String?, kind: TagKind?) =
+            tagged(tag, kind).map { it.rating }.let { if (it.isEmpty()) null else it.min()..it.max() }
+
+        private fun ids(ratings: IntRange, tag: String?, kind: TagKind?) =
+            tagged(tag, kind).filter { it.rating in ratings }.map { it.id }
+
+        override fun ratingBounds(tag: String?) = bounds(tag, null)
         override fun randomIds(ratings: IntRange, tag: String?, limit: Int) = allIds(ratings, tag).shuffled().take(limit)
-        override fun allIds(ratings: IntRange, tag: String?) = puzzles.values.filter { it.rating in ratings }.map { it.id }
+        override fun allIds(ratings: IntRange, tag: String?) = ids(ratings, tag, null)
         override fun puzzle(id: String) = puzzles[id]
+        override fun tags() = emptyList<TagRow>()
+        override fun source(kind: TagKind) = object : PuzzleSource {
+            override fun ratingBounds(tag: String?) = bounds(tag, kind)
+            override fun randomIds(ratings: IntRange, tag: String?, limit: Int) = ids(ratings, tag, kind).shuffled().take(limit)
+            override fun allIds(ratings: IntRange, tag: String?) = ids(ratings, tag, kind)
+        }
 
-        private fun puzzle(id: String, rating: Int) = Puzzle(
+        private fun puzzle(id: String, rating: Int, themes: List<String>, openings: List<String>) = Puzzle(
             id = id, fen = "1k6/8/1K6/8/8/8/2Q5/7R b - - 0 1", moves = listOf("b8a8", "h1h8"), rating = rating,
-            ratingDeviation = 80, popularity = 0, plays = 0, themes = emptyList(), openingTags = emptyList(), gameUrl = "",
+            ratingDeviation = 80, popularity = 0, plays = 0, themes = themes, openingTags = openings, gameUrl = "",
         )
     }
 
@@ -186,5 +215,70 @@ class RatedPuzzleSupplierTest {
         val db = FakeDatabase()
         val supplier = RatedPuzzleSupplier({ db }, FakeProgress(1500.0, db.puzzles.keys.toHashSet()))
         assertNull(supplier.next())
+    }
+
+    @Test
+    fun withATagOnlyPuzzlesOfThatTagAndKindComeUntilNoneIsLeft() = runTest {
+        val db = FakeDatabase()
+        val shown = HashSet<String>()
+        val themes = RatedPuzzleSupplier({ db }, FakeProgress(1500.0), shown, Random(3), PracticeTag(TagKind.THEME, "fork"))
+        val forks = mutableListOf<Puzzle>()
+        while (true) forks += themes.next() ?: break
+        assertEquals(15, forks.size)
+        assertTrue(forks.all { "fork" in it.themes })
+        // Nearest the rating first: the first pick is within 100 of 1500.
+        assertTrue(forks.first().rating in 1400..1600)
+
+        // The opening with the same name is a different tag: only p3 and p5.
+        val openings = RatedPuzzleSupplier({ db }, FakeProgress(1500.0), random = Random(4), tag = PracticeTag(TagKind.OPENING, "fork"))
+        val picked = listOfNotNull(openings.next(), openings.next())
+        assertEquals(setOf("p3", "p5"), picked.map { it.id }.toSet())
+        assertNull(openings.next())
+    }
+}
+
+class ReviewPuzzleSupplierTest {
+
+    private val db = object : PuzzleDatabase {
+        override fun ratingBounds(tag: String?) = null
+        override fun randomIds(ratings: IntRange, tag: String?, limit: Int) = emptyList<String>()
+        override fun allIds(ratings: IntRange, tag: String?) = emptyList<String>()
+        override fun tags() = emptyList<TagRow>()
+        override fun source(kind: TagKind): PuzzleSource = this
+        override fun puzzle(id: String) = if (id == "missing") {
+            null
+        } else {
+            Puzzle(
+                id = id, fen = "1k6/8/1K6/8/8/8/2Q5/7R b - - 0 1", moves = listOf("b8a8", "h1h8"), rating = 1500,
+                ratingDeviation = 80, popularity = 0, plays = 0, themes = emptyList(), openingTags = emptyList(), gameUrl = "",
+            )
+        }
+    }
+
+    @Test
+    fun oldestFirstEachOnceAndTheListIsReadAfresh() = runTest {
+        val list = mutableListOf("a", "missing", "b", "c")
+        val supplier = ReviewPuzzleSupplier({ db }, { list.toList() })
+        assertEquals("a", supplier.next()!!.id)
+        // "a" failed again stays on the list, but doesn't come back this session; "b" was solved meanwhile.
+        list.remove("b")
+        assertEquals("c", supplier.next()!!.id)
+        assertNull(supplier.next())
+    }
+
+    @Test
+    fun anOpenedEntryComesFirst() = runTest {
+        val supplier = ReviewPuzzleSupplier({ db }, { listOf("a", "b", "c") }, startWith = "b")
+        assertEquals(listOf("b", "a", "c"), List(3) { supplier.next()!!.id })
+        assertNull(supplier.next())
+    }
+
+    @Test
+    fun nothingWhileReviewsAreOff() = runTest {
+        var on = false
+        val supplier = ReviewPuzzleSupplier({ db }, { listOf("a") }, enabled = { on })
+        assertNull(supplier.next())
+        on = true
+        assertEquals("a", supplier.next()!!.id)
     }
 }

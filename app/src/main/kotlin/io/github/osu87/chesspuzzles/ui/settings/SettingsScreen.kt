@@ -27,6 +27,7 @@ import io.github.osu87.chesspuzzles.data.settings.Settings
 object SettingsTestTags {
     const val Coordinates = "settings-coordinates"
     const val Animations = "settings-animations"
+    const val Reviews = "settings-reviews"
     const val BoardDemo = "settings-board-demo"
 }
 
@@ -40,6 +41,7 @@ fun SettingsScreen(
     settings: Settings,
     onShowCoordinates: (Boolean) -> Unit,
     onAnimatePieces: (Boolean) -> Unit,
+    onReviewsEnabled: (Boolean) -> Unit,
     onBoardDemo: (() -> Unit)?,
     modifier: Modifier = Modifier,
 ) {
@@ -68,6 +70,13 @@ fun SettingsScreen(
                 onChange = onAnimatePieces,
                 tag = SettingsTestTags.Animations,
             )
+            SettingSwitch(
+                label = stringResource(R.string.settings_reviews),
+                detail = stringResource(R.string.settings_reviews_detail),
+                checked = settings.reviewsEnabled,
+                onChange = onReviewsEnabled,
+                tag = SettingsTestTags.Reviews,
+            )
             if (onBoardDemo != null) {
                 OutlinedButton(
                     onClick = onBoardDemo,
@@ -79,7 +88,13 @@ fun SettingsScreen(
 }
 
 @Composable
-private fun SettingSwitch(label: String, checked: Boolean, onChange: (Boolean) -> Unit, tag: String) {
+private fun SettingSwitch(
+    label: String,
+    checked: Boolean,
+    onChange: (Boolean) -> Unit,
+    tag: String,
+    detail: String? = null,
+) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -88,7 +103,12 @@ private fun SettingSwitch(label: String, checked: Boolean, onChange: (Boolean) -
             .padding(vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(label, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+        Column(Modifier.weight(1f).padding(end = 16.dp)) {
+            Text(label, style = MaterialTheme.typography.bodyLarge)
+            if (detail != null) {
+                Text(detail, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
         Switch(checked = checked, onCheckedChange = null)
     }
 }

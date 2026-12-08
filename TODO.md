@@ -71,12 +71,13 @@ item in it is done. See [CLAUDE.md](CLAUDE.md) for the puzzle data and technical
 
 ## v0.3.0 More ways to practise
 
-- [ ] Pick puzzles by theme (forks, pins, mate in 2 and so on) or by opening
+- [x] Pick puzzles by theme (forks, pins, mate in 2 and so on) or by opening
   - **Decided**: themes in groups (tactics, mates, endgames, game phases and so on) and openings grouped by family, with a search box. Theme and opening puzzles are picked near the player's rating and count for rating like normal puzzles
   - Done when: every theme and opening in the starter set appears in a group, and picking one gives only puzzles with that tag
-- [ ] Revisit puzzles you failed
+- [x] Revisit puzzles you failed
   - **Decided**: a puzzle leaves the review list after one correct solve. Review puzzles don't change the player's rating
-  - [ ] A setting to turn reviews of failed puzzles off (**Decided**)
+  - **Proposed**: a hint-assisted solve also takes a puzzle off the review list
+  - [x] A setting to turn reviews of failed puzzles off (**Decided**)
     - **Proposed**: on by default. While it's off, the app doesn't offer review puzzles or show the review list, but failed puzzles are still recorded, so turning it back on brings them all back
     - Done when: with reviews off, no review puzzle or review button appears anywhere; turning it back on shows the puzzles failed in the meantime
 

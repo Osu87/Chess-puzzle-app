@@ -49,6 +49,11 @@ class AppStartsTest {
 
     @Test
     fun settingsAreReachableFromHome() {
+        // Home grows when the puzzles are ready (Play, themes, review), which moves Settings: wait for that.
+        composeRule.waitUntil(60_000) {
+            composeRule.onAllNodesWithTag(HomeTestTags.Play).fetchSemanticsNodes().isNotEmpty()
+        }
+        composeRule.waitForIdle()
         composeRule.onNodeWithTag(HomeTestTags.Settings).performClick()
         composeRule.onNodeWithTag(SettingsTestTags.Coordinates).assertIsDisplayed()
         composeRule.onNodeWithTag(SettingsTestTags.Animations).assertIsDisplayed()

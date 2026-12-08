@@ -436,4 +436,49 @@ class PuzzleViewModelTest {
         assertEquals("\u00B10", io.github.osu87.chesspuzzles.ui.RatingText.change(
             vm.state.value.ratingChange!!.before, vm.state.value.ratingChange!!.after))
     }
+
+    @Test
+    fun aPracticePuzzleCountsForRatingAndKeepsItsTag() = runTest(dispatcher) {
+        val recorder = FakeRecorder()
+        val mode = PuzzleMode.Practice(
+            io.github.osu87.chesspuzzles.data.puzzles.PracticeTag(io.github.osu87.chesspuzzles.data.puzzles.TagKind.THEME, "mateIn2"),
+            "Mate in 2",
+        )
+        val queue = ArrayDeque(listOf(AppTestPuzzles.MATE_IN_TWO))
+        val vm = PuzzleViewModel(
+            supplier = PuzzleSupplier { queue.removeFirstOrNull() },
+            recorder = recorder,
+            timings = timings,
+            loadDispatcher = dispatcher,
+            origin = mode.origin,
+            originTag = mode.originTag,
+        )
+        waitForFirstMove(vm)
+        solveMateInTwo(vm)
+        val attempt = recorder.attempts.single()
+        assertEquals(PuzzleOrigin.THEME, attempt.origin)
+        assertEquals("mateIn2", attempt.originTag)
+        assertTrue(recorder.rating.rating > 1500.0, "practice counts for rating")
+    }
+
+    @Test
+    fun thePuzzlesTagsShowOnlyOnceItIsOver() = runTest(dispatcher) {
+        val puzzle = AppTestPuzzles.MATE_IN_TWO.copy(
+            themes = listOf("short", "mateIn2"),
+            openingTags = listOf("Sicilian_Defense", "Sicilian_Defense_Najdorf_Variation"),
+        )
+        val vm = model(puzzle)
+        waitForFirstMove(vm)
+        // A wrong move: the result is known, but the player is still solving, so no clue yet.
+        vm.onMove(move("h1h4"))
+        runCurrent()
+        assertEquals(PuzzleResult.LOSS, vm.state.value.result)
+        assertEquals(emptyList(), vm.state.value.themes)
+        advanceTimeBy(timings.wrongMoveMillis + 1)
+        solveMateInTwo(vm)
+        assertEquals(listOf("short", "mateIn2"), vm.state.value.themes)
+        assertEquals(listOf("Sicilian_Defense", "Sicilian_Defense_Najdorf_Variation"), vm.state.value.openingTags)
+        assertEquals(listOf("Mate in 2", "Short puzzle"), PuzzleTagsText.themes(vm.state.value.themes))
+        assertEquals("Sicilian Defense: Najdorf Variation", PuzzleTagsText.opening(vm.state.value.openingTags))
+    }
 }

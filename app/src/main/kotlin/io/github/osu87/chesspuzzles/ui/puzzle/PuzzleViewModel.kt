@@ -82,6 +82,8 @@ enum class PuzzleStatus {
  *   been recorded.
  * @property canHint Whether the hint button works now.
  * @property canShowSolution Whether the show-solution button works now.
+ * @property themes The puzzle's theme tags once it is over; empty until then.
+ * @property openingTags The puzzle's opening tags once it is over; empty until then.
  */
 data class PuzzleUiState(
     val status: PuzzleStatus,
@@ -96,6 +98,8 @@ data class PuzzleUiState(
     val ratingChange: RatingChange? = null,
     val canHint: Boolean = false,
     val canShowSolution: Boolean = false,
+    val themes: List<String> = emptyList(),
+    val openingTags: List<String> = emptyList(),
 ) {
     /** True once the puzzle is over and only the next one is left to do. */
     val isOver: Boolean get() = status == PuzzleStatus.SOLVED || status == PuzzleStatus.SOLUTION_SHOWN
@@ -366,6 +370,8 @@ class PuzzleViewModel(
             feedback == MoveOutcome.WRONG -> PuzzleStatus.WRONG
             else -> PuzzleStatus.YOUR_TURN
         }
+        // The puzzle's rating and tags are shown once the result is known.
+        val revealed = puzzleState.isFinished || puzzleState.result != null
         val playerJustMoved = !puzzleState.solutionShown && (
             puzzleState.phase == PuzzlePhase.FINISHED ||
                 (puzzleState.phase == PuzzlePhase.OPPONENT_TO_MOVE && puzzleState.movesPlayed > 0)
@@ -384,12 +390,15 @@ class PuzzleViewModel(
                 wrongMove = if (puzzleState.phase == PuzzlePhase.WRONG_MOVE_SHOWN) lastTo else null,
                 correctMove = if (playerJustMoved) lastTo else null,
             ),
-            puzzleRating = if (puzzleState.isFinished || puzzleState.result != null) current.puzzle.rating else null,
+            puzzleRating = if (revealed) current.puzzle.rating else null,
             result = puzzleState.result,
             ratingChange = ratingChange,
             canHint = puzzleState.phase == PuzzlePhase.PLAYER_TO_MOVE && puzzleState.hintSquare == null,
             canShowSolution = puzzleState.phase != PuzzlePhase.FINISHED &&
                 puzzleState.phase != PuzzlePhase.SHOWING_SOLUTION,
+            // Not before the end: after a loss the player may still be solving, and a theme is a clue.
+            themes = if (puzzleState.isFinished) current.puzzle.themes else emptyList(),
+            openingTags = if (puzzleState.isFinished) current.puzzle.openingTags else emptyList(),
         )
     }
 }

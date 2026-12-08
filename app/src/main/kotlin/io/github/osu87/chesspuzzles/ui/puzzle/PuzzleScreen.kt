@@ -1,5 +1,6 @@
 package io.github.osu87.chesspuzzles.ui.puzzle
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -47,11 +48,27 @@ object PuzzleTestTags {
     const val Solution = "puzzle-solution"
     const val Flip = "puzzle-flip"
     const val Next = "puzzle-next"
+    const val Mode = "puzzle-mode"
+    const val Themes = "puzzle-themes"
+    const val Opening = "puzzle-opening"
+    const val Back = "puzzle-back"
 }
 
-/** The puzzle screen: a line of text saying what is going on, the board, and its buttons. */
+/**
+ * The puzzle screen: what is being practised (unless it is normal rated play), a line of text
+ * saying what is going on, the board, and its buttons.
+ *
+ * @param mode Which puzzles these are; it should match the view model's supplier and origin.
+ * @param onBack Leaves the screen; offered when no puzzle is left. Null to offer nothing.
+ */
 @Composable
-fun PuzzleScreen(viewModel: PuzzleViewModel, settings: Settings, modifier: Modifier = Modifier) {
+fun PuzzleScreen(
+    viewModel: PuzzleViewModel,
+    settings: Settings,
+    modifier: Modifier = Modifier,
+    mode: PuzzleMode = PuzzleMode.Rated,
+    onBack: (() -> Unit)? = null,
+) {
     val state by viewModel.state.collectAsStateWithLifecycle()
 
     val board: @Composable (Modifier) -> Unit = { boardModifier ->
@@ -73,8 +90,21 @@ fun PuzzleScreen(viewModel: PuzzleViewModel, settings: Settings, modifier: Modif
     }
 
     val controls: @Composable ColumnScope.() -> Unit = {
-        StatusText(state)
-        if (!state.isOver) {
+        StatusText(state, mode)
+        if (state.status == PuzzleStatus.NO_PUZZLES && onBack != null) {
+            Button(onClick = onBack, modifier = Modifier.fillMaxWidth().testTag(PuzzleTestTags.Back)) {
+                Text(
+                    stringResource(
+                        when (mode) {
+                            is PuzzleMode.Practice -> R.string.puzzle_back_to_practice
+                            PuzzleMode.Review -> R.string.puzzle_back_to_review
+                            PuzzleMode.Rated -> R.string.puzzle_back_home
+                        },
+                    ),
+                )
+            }
+        }
+        if (!state.isOver && state.status != PuzzleStatus.NO_PUZZLES) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
                 OutlinedButton(
                     onClick = viewModel::hint,
@@ -88,7 +118,8 @@ fun PuzzleScreen(viewModel: PuzzleViewModel, settings: Settings, modifier: Modif
                 ) { Text(stringResource(R.string.puzzle_solution_button)) }
             }
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+        // With no puzzle left there is nothing to flip or skip: only the way back above.
+        if (state.status != PuzzleStatus.NO_PUZZLES || onBack == null) Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
             OutlinedButton(
                 onClick = viewModel::flip,
                 modifier = Modifier.weight(1f).testTag(PuzzleTestTags.Flip),
@@ -105,34 +136,57 @@ fun PuzzleScreen(viewModel: PuzzleViewModel, settings: Settings, modifier: Modif
     }
 
     Scaffold(modifier = modifier.fillMaxSize()) { innerPadding ->
-        BoxWithConstraints(Modifier.fillMaxSize().padding(innerPadding)) {
-            if (maxWidth > maxHeight) {
-                Row(Modifier.fillMaxSize()) {
-                    board(Modifier.fillMaxHeight())
-                    Column(
-                        modifier = Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(12.dp),
-                        content = controls,
-                    )
-                }
-            } else {
-                Column(Modifier.fillMaxSize()) {
-                    Box(Modifier.weight(1f, fill = false).fillMaxWidth(), contentAlignment = Alignment.Center) {
-                        board(Modifier.fillMaxWidth())
+        Column(Modifier.fillMaxSize().padding(innerPadding)) {
+            ModeLine(mode)
+            BoxWithConstraints(Modifier.fillMaxSize()) {
+                if (maxWidth > maxHeight) {
+                    Row(Modifier.fillMaxSize()) {
+                        board(Modifier.fillMaxHeight())
+                        Column(
+                            modifier = Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(16.dp),
+                            verticalArrangement = Arrangement.spacedBy(12.dp),
+                            content = controls,
+                        )
                     }
-                    Column(
-                        modifier = Modifier.verticalScroll(rememberScrollState()).padding(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(12.dp),
-                        content = controls,
-                    )
+                } else {
+                    Column(Modifier.fillMaxSize()) {
+                        Box(Modifier.weight(1f, fill = false).fillMaxWidth(), contentAlignment = Alignment.Center) {
+                            board(Modifier.fillMaxWidth())
+                        }
+                        Column(
+                            modifier = Modifier.verticalScroll(rememberScrollState()).padding(16.dp),
+                            verticalArrangement = Arrangement.spacedBy(12.dp),
+                            content = controls,
+                        )
+                    }
                 }
             }
         }
     }
 }
 
+/** What is being practised, above the board. Nothing for normal rated play. */
 @Composable
-private fun StatusText(state: PuzzleUiState) {
+private fun ModeLine(mode: PuzzleMode) {
+    val text = when (mode) {
+        PuzzleMode.Rated -> return
+        is PuzzleMode.Practice -> stringResource(R.string.puzzle_mode_practice, mode.label)
+        PuzzleMode.Review -> stringResource(R.string.puzzle_mode_review)
+    }
+    Text(
+        text = text,
+        style = MaterialTheme.typography.titleSmall,
+        color = MaterialTheme.colorScheme.onPrimaryContainer,
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(MaterialTheme.colorScheme.primaryContainer)
+            .padding(horizontal = 16.dp, vertical = 8.dp)
+            .testTag(PuzzleTestTags.Mode),
+    )
+}
+
+@Composable
+private fun StatusText(state: PuzzleUiState, mode: PuzzleMode) {
     val side = stringResource(if (state.solverSide == PieceColor.White) R.string.side_white else R.string.side_black)
     val text = when (state.status) {
         PuzzleStatus.LOADING -> stringResource(R.string.puzzle_loading)
@@ -144,7 +198,11 @@ private fun StatusText(state: PuzzleUiState) {
         PuzzleStatus.HINT -> stringResource(R.string.puzzle_hint)
         PuzzleStatus.SHOWING_SOLUTION -> stringResource(R.string.puzzle_showing_solution)
         PuzzleStatus.SOLUTION_SHOWN -> stringResource(R.string.puzzle_solution_shown)
-        PuzzleStatus.NO_PUZZLES -> stringResource(R.string.puzzle_none_left)
+        PuzzleStatus.NO_PUZZLES -> when (mode) {
+            PuzzleMode.Rated -> stringResource(R.string.puzzle_none_left)
+            is PuzzleMode.Practice -> stringResource(R.string.puzzle_none_left_practice, mode.label)
+            PuzzleMode.Review -> stringResource(R.string.puzzle_none_left_review)
+        }
         PuzzleStatus.FAILED -> stringResource(R.string.puzzle_failed)
     }
     val color = when (state.status) {
@@ -173,12 +231,17 @@ private fun StatusText(state: PuzzleUiState) {
                 },
             )
             Text(
-                text = stringResource(
-                    R.string.puzzle_rating_change,
-                    resultText,
-                    RatingText.change(change.before, change.after),
-                    RatingText.of(change.after),
-                ),
+                text = if (mode == PuzzleMode.Review) {
+                    // Review puzzles don't change the rating: say so instead of showing a change.
+                    stringResource(R.string.puzzle_review_result, resultText, RatingText.of(change.after))
+                } else {
+                    stringResource(
+                        R.string.puzzle_rating_change,
+                        resultText,
+                        RatingText.change(change.before, change.after),
+                        RatingText.of(change.after),
+                    )
+                },
                 style = MaterialTheme.typography.bodyLarge,
                 fontWeight = FontWeight.Medium,
                 modifier = Modifier.testTag(PuzzleTestTags.RatingChange),
@@ -191,6 +254,23 @@ private fun StatusText(state: PuzzleUiState) {
                 style = MaterialTheme.typography.bodyLarge,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.testTag(PuzzleTestTags.Rating),
+            )
+        }
+        if (state.themes.isNotEmpty()) {
+            Text(
+                text = stringResource(R.string.puzzle_themes, PuzzleTagsText.themes(state.themes).joinToString(", ")),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.testTag(PuzzleTestTags.Themes),
+            )
+        }
+        val opening = PuzzleTagsText.opening(state.openingTags)
+        if (opening != null) {
+            Text(
+                text = stringResource(R.string.puzzle_opening, opening),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.testTag(PuzzleTestTags.Opening),
             )
         }
     }
