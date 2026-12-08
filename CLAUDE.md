@@ -135,7 +135,7 @@ Set up on 2026-12-08 and checked: the emulator boots.
   transaction as the attempt that caused it (`ProgressRepository.recordResult`), so the stored
   history always explains the stored rating.
 - Stockfish runs on the device (**Decided**), talked to over UCI.
-  **Proposed**: `build_stockfish.py` builds Stockfish from source with the Android NDK for
+  **Decided**: `build_stockfish.py` builds Stockfish from source with the Android NDK for
   `arm64-v8a` (phones) and `x86_64` (the emulator), and the app ships it as a native library so
   Android lets it run. The official releases were checked on 2026-12-08: they have Android builds
   for ARM only, so both are built from source. Pinned to Stockfish 19 (`sf_19`) with its network
@@ -156,7 +156,7 @@ Set up on 2026-12-08 and checked: the emulator boots.
   then says Stockfish could not be started). `packaging.jniLibs.useLegacyPackaging = true` in
   `app/build.gradle.kts` makes Android extract it to `applicationInfo.nativeLibraryDir`, the only
   app folder a program may run from; the app starts it with `ProcessBuilder` from there. Both ABIs
-  make the debug APK about 200 MB. **Proposed**: `gradlew assembleDebug -Pabi=arm64-v8a` packages
+  make the debug APK about 200 MB. **Decided**: `gradlew assembleDebug -Pabi=arm64-v8a` packages
   one ABI only (a phone build: 120 MB instead of 201 MB). Switching between the two can trip
   KSP's "Number of loaded files in snapshots differs": delete `app/build/kspCaches` and build again.
 - The engine runs only while the analysis screen is on screen (`LifecycleStartEffect`): leaving it

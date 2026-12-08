@@ -33,7 +33,7 @@ item in it is done. See [CLAUDE.md](CLAUDE.md) for the puzzle data and technical
   - Done when: a correct move is followed by the opponent's reply; a wrong move is marked, then taken back so the player can try again from the same position
 - [x] Accept any checkmate on the last move, even if it differs from the stored solution, like Lichess does
   - Done when: a unit test with a puzzle whose final move has two mating moves accepts both
-  - Built as: any checkmate by the solver ends the puzzle as solved, at whichever move it comes (a mate ends the game, and Lichess does the same)
+  - **Decided (confirmed 2026-12-08)**: any checkmate by the solver ends the puzzle as solved, at whichever move it comes (a mate ends the game, and Lichess does the same)
 - [x] Pawn promotion choice
   - Done when: promoting shows a choice of queen, rook, bishop and knight; promoting to the wrong piece counts as a wrong move
 - [x] Flip the board
@@ -51,6 +51,8 @@ item in it is done. See [CLAUDE.md](CLAUDE.md) for the puzzle data and technical
   - **Decided**: Glicko-2, like Lichess, so it matches the puzzle ratings in the database
   - **Decided**: a new player starts at 1500
   - **Decided**: new player's rating deviation 350, volatility 0.06, τ 0.5 (the standard Glicko-2 values), and the deviation never goes below 50. Update the rating after every puzzle. The puzzle's own rating and deviation from the database are used as the opponent's, and puzzle ratings never change
+  - **Decided (confirmed 2026-12-08)**: the deviation never goes above 350 either, the value a new player starts with
+  - **Decided (confirmed 2026-12-08)**: the rating is shown with a "?" (for example "1523?") while its deviation is 110 or more
   - Done when: unit tests reproduce the worked example in Glickman's Glicko-2 paper, and a win, a draw and a loss each move the rating the right way
 - [x] Result of each puzzle
   - **Decided**: only the first try counts. A wrong move is a loss for rating; the player can keep trying to finish the puzzle, but that doesn't change the rating again
@@ -58,6 +60,7 @@ item in it is done. See [CLAUDE.md](CLAUDE.md) for the puzzle data and technical
   - **Decided**: the worst thing that happened on the first try decides: a wrong move or "show solution" is a loss, otherwise a hint is a draw, otherwise it's a win
 - [x] Hint button and "show solution"
   - **Decided**: the hint highlights the piece to move
+  - **Decided (confirmed 2026-12-08)**: "show solution" plays one move every 800 ms
   - Done when: "show solution" plays the remaining moves one by one on the board
 - [x] Pick the next puzzle using the player's rating
   - **Decided**: a random puzzle the player hasn't seen, rated within 100 of the player's rating; if none is left, widen by 100 at a time
@@ -73,12 +76,13 @@ item in it is done. See [CLAUDE.md](CLAUDE.md) for the puzzle data and technical
 
 - [x] Pick puzzles by theme (forks, pins, mate in 2 and so on) or by opening
   - **Decided**: themes in groups (tactics, mates, endgames, game phases and so on) and openings grouped by family, with a search box. Theme and opening puzzles are picked near the player's rating and count for rating like normal puzzles
+  - **Decided (confirmed 2026-12-08)**: opening names are shown without accents, as in the Lichess data (for example "Grunfeld Defense")
   - Done when: every theme and opening in the starter set appears in a group, and picking one gives only puzzles with that tag
 - [x] Revisit puzzles you failed
   - **Decided**: a puzzle leaves the review list after one correct solve. Review puzzles don't change the player's rating
-  - **Proposed**: a hint-assisted solve also takes a puzzle off the review list
+  - **Decided (confirmed 2026-12-08)**: a hint-assisted solve also takes a puzzle off the review list
   - [x] A setting to turn reviews of failed puzzles off (**Decided**)
-    - **Proposed**: on by default. While it's off, the app doesn't offer review puzzles or show the review list, but failed puzzles are still recorded, so turning it back on brings them all back
+    - **Decided (confirmed 2026-12-08)**: on by default. While it's off, the app doesn't offer review puzzles or show the review list, but failed puzzles are still recorded, so turning it back on brings them all back
     - Done when: with reviews off, no review puzzle or review button appears anywhere; turning it back on shows the puzzles failed in the meantime
 
 ## v0.4.0 Statistics screen
@@ -87,15 +91,15 @@ item in it is done. See [CLAUDE.md](CLAUDE.md) for the puzzle data and technical
   - **Proposed**: the horizontal axis counts puzzles rather than dates, so busy days don't bunch up. Review puzzles are left out of the graph (they never change the rating)
 - [x] Number of puzzles completed
 - [x] Puzzles done today, this week and this month
-  - **Proposed**: weeks start on Monday (ISO weeks), and review puzzles count as puzzles done
+  - **Decided (confirmed 2026-12-08)**: weeks start on Monday (ISO weeks), and review puzzles count as puzzles done
 - [x] Save the daily, weekly and monthly counts so they can be used later
-  - **Proposed**: the counts are saved for the phone's current time zone. If the phone moves to another time zone, they are rebuilt from the puzzles done, so past puzzles are then counted by the new zone's days (the same as the live numbers on the screen)
+  - **Decided (confirmed 2026-12-08)**: the counts are saved for the phone's current time zone. If the phone moves to another time zone, they are rebuilt from the puzzles done, so past puzzles are then counted by the new zone's days (the same as the live numbers on the screen)
 - [x] Success rate per theme, to show strengths and weaknesses
   - **Decided**: only themes with at least 10 puzzles done are shown, so a few puzzles don't give a misleading rate
-  - **Proposed**: a success is a clean win: solved on the first try without a hint. Review puzzles are left out of the rates
+  - **Decided (confirmed 2026-12-08)**: a success is a clean win: solved on the first try without a hint. Review puzzles are left out of the rates
 - [x] Longest streak, and average tries per puzzle
   - **Decided**: a streak is puzzles solved in a row on the first try (wins). A hint solve, a wrong move or "show solution" breaks it; review puzzles don't count either way. Also show the current streak
-  - **Proposed**: review puzzles are left out of the average tries
+  - **Decided (confirmed 2026-12-08)**: review puzzles are left out of the average tries
 - Done when: unit tests check each number against a made-up history of puzzles, including weeks that cross into a new month or year
 
 ## v0.5.0 Stockfish analysis
@@ -103,11 +107,11 @@ item in it is done. See [CLAUDE.md](CLAUDE.md) for the puzzle data and technical
 - [x] A way to analyze puzzles afterward with Stockfish
   - **Decided**: Stockfish runs on the phone inside the app (works offline, shows best moves and evaluation)
   - **Decided (confirmed 2026-12-08)**: the analysis board opens on the position the player first saw (after the opponent's first move)
-  - **Proposed**: an "Analyse with Stockfish" button appears once a puzzle is finished (solved, or its solution shown). The analysis board is turned to the player's side, and can step back to the position before the opponent's move. Analysing never changes the rating or the recorded attempt
+  - **Decided (confirmed 2026-12-08)**: an "Analyse with Stockfish" button appears once a puzzle is finished (solved, or its solution shown). The analysis board is turned to the player's side, and can step back to the position before the opponent's move. Analysing never changes the rating or the recorded attempt
   - **Decided (confirmed 2026-12-08)**: Stockfish runs with 2 threads and 64 MB of hash, and each search stops at depth 22
-  - **Proposed**: the engine settings never go above 4 threads and 128 MB, and only the best line is shown. Depth 22 takes about 4 seconds on the emulator (not measured on a phone), and a fixed depth means an engine left alone stops by itself. It runs only while the analysis screen is on screen: leaving it, or pressing Home, quits it
+  - **Decided (confirmed 2026-12-08)**: the engine settings never go above 4 threads and 128 MB, and only the best line is shown. Depth 22 takes about 4 seconds on the emulator (not measured on a phone), and a fixed depth means an engine left alone stops by itself. It runs only while the analysis screen is on screen: leaving it, or pressing Home, quits it
   - **Decided (confirmed 2026-12-08)**: a forced mate is shown as "Mate in 3 for White" or "for Black"
-  - **Proposed**: the evaluation is from White's point of view: pawns to one decimal (`+1.2`), and an evaluation bar beside the board with White's share at White's end
+  - **Decided (confirmed 2026-12-08)**: the evaluation is from White's point of view: pawns to one decimal (`+1.2`), and an evaluation bar beside the board with White's share at White's end
   - **Decided (confirmed 2026-12-08)**: moves the player makes on the board form one side line at a time
   - **Proposed**: a new move in the middle of the side line cuts it there, as on Lichess; "Back to the puzzle line" drops it. Either side may be moved, whichever is to move
   - **Owner only**: Stockfish is GPLv3. That's fine for personal use, but if the app is ever published, the whole app has to be released under the GPL. Decide before publishing
