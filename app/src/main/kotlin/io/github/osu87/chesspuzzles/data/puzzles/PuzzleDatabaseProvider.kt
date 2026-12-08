@@ -20,7 +20,7 @@ import kotlinx.coroutines.sync.withLock
 class PuzzleDatabaseProvider(
     private val scope: CoroutineScope,
     private val dispatcher: CoroutineDispatcher,
-    private val prepare: () -> PuzzleDatabase,
+    private val prepare: suspend () -> PuzzleDatabase,
 ) {
 
     /** Where getting the database ready stands. */

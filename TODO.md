@@ -157,10 +157,19 @@ item in it is done. See [CLAUDE.md](CLAUDE.md) for the puzzle data and technical
 
 ## v0.8.0 Downloadable puzzle packs
 
-- [ ] Optional extra puzzle packs to download in the app
+- [x] Optional extra puzzle packs to download in the app
   - **Decided**: the starter set stays in the app; packs add more puzzles
-  - **Owner only**: choose where the packs are hosted (for example GitHub Releases on a public repo, or Hugging Face)
+  - **Owner only**: choose where the packs are hosted (for example GitHub Releases on a public repo, or Hugging Face). Until then the index address (`packIndexUrl`, see CLAUDE.md) is empty and the Packs screen says no pack source has been set up
   - Done when: a pack downloads, its puzzles are picked like the others, and the app still works offline afterward
+  - Done: checked on the emulator (2026-12-08) with `more-1` served from the PC: downloaded with progress, 5 of the next 12 rated puzzles came from it, and in flight mode after a restart the app kept working, pack puzzles included (rated, and one opened from the review list). Instrumented tests download from a server inside the test: a good pack, a wrong checksum, a file larger than listed, not gzip, a cancelled download, a pack for a newer app, no space, a damaged or missing index, an update, deleting, and reopening after a restart
+  - **Proposed**: Settings > Puzzle packs lists each pack with its size (download and on the phone), number of puzzles, rating range and status, with Download, Update, Delete and Cancel. One download at a time; it carries on if the player leaves the screen. Deleting asks first
+  - **Proposed**: the app uses the network only when the Packs screen opens, on "Try again", and to download a pack; nothing is checked in the background. INTERNET is the only permission. Release builds use HTTPS only; debug builds also allow HTTP, for a test server
+  - **Proposed**: a pack file listed in the index may be on another host than the index (an absolute URL in `file`), as GitHub Releases needs (its downloads redirect elsewhere); a relative `file` stays on the index's host
+  - **Proposed**: a download is checked before it is used: its size must not pass the index's, the unpacked SHA-256 and size must match, and the file must open read-only as that pack in a schema this app reads. At least the pack's size plus 20 MB must be free first
+  - **Proposed**: an installed pack is one file, `noBackupFilesDir/puzzles/packs/<id>.<sha256>.sqlite`, renamed into place in one step; partial downloads and old versions are removed at the next start. A pack file that can't be opened at start is deleted (it can be downloaded again)
+  - **Proposed**: when a pack is deleted, or missing after a restore from backup (packs are not backed up), its puzzles stay in the history, statistics and rating graph and stay seen, so they are never offered again even after downloading it once more. They stay on the review list, marked "Not on this phone", and can't be opened there until the pack is back. The analysis of such a puzzle says it can't be found
+  - **Proposed**: a puzzle that is in two sources is offered once (ids are merged); random picks are spread over the sources by how many puzzles each has in the range, so every puzzle has the same chance
+  - **Proposed**: debug builds have a "Test pack source" field on the Packs screen; it is kept in its own file, outside Auto Backup and the export file
 
 ## v1.0.0 Ready for daily use
 

@@ -25,8 +25,21 @@ milestone by milestone, and treat each item's "Done when" line as the test for f
   About screen, built from `assets/pieces/index.json` and `assets/sounds/index.json`, and the
   licence texts in `assets/licenses/`), `ui.theme` (light/dark, accent colours, Material You),
   `data.backup` (`ProgressBackups`: export and import files in `core.backup.ProgressExportFormat`,
-  and the safety copy written before an import; the Settings part is `ui.settings.BackupSection`).
-  Read a package's KDoc before changing or reusing it.
+  and the safety copy written before an import; the Settings part is `ui.settings.BackupSection`),
+  `data.packs` (downloadable puzzle packs: `PackManager` with the screen's state, `PackDownloads`
+  for the index and installing, `PackFiles` for the folder, `PackSource` for the index address),
+  `ui.packs` (Settings > Puzzle packs). Read a package's KDoc before changing or reusing it.
+- Puzzles come from `CombinedPuzzleDatabase` (`AppContainer.puzzleSources`): the starter set plus
+  every installed pack, each a read-only `SqlitePuzzleDatabase` (packs opened with `openPack`,
+  which checks `PRAGMA user_version` and `meta.pack_id`). Packs live in
+  `noBackupFilesDir/puzzles/packs/<id>.<sha256>.sqlite`: not in Auto Backup or the export file.
+- Network: INTERNET is the app's only permission (`AppStartsTest` checks it). Only `data.packs`
+  uses the network, and only when the Packs screen opens, on its "Try again", or for a download.
+  Release builds allow HTTPS only (`res/xml/network_security_config.xml`, and `UrlConnectionHttp`
+  refuses `http://`); debug builds also allow HTTP (`src/debug/res/xml/`). The index address is
+  the build value `BuildConfig.PACK_INDEX_URL`, empty until the owner picks a host
+  (`-PpackIndexUrl=https://.../packs.json` sets it); debug builds also have a test address field
+  on the Packs screen, kept in `datastore/pack_source.preferences_pb` (not backed up).
 - Every board takes its look from the settings: pass `pieceSet = settings.pieceSet()` and
   `theme = settings.boardTheme()` (`ui.settings.BoardLook`) to each `ChessBoard`. Board themes are
   listed in `BoardThemes`; the wood theme's grain is drawn in code (`BoardWood.kt`), with no image
@@ -155,6 +168,24 @@ Set up on 2026-12-08 and checked: the emulator boots.
   adb emu kill
   ```
 
+- Test packs on the emulator: build them with `build_pack.py --slice 1 2` (into `data/packs/`),
+  then serve that folder bound to 127.0.0.1 only and tunnel it with adb. Android 17 doesn't let an
+  app targeting API 37 reach `10.0.2.2` without the `ACCESS_LOCAL_NETWORK` permission, which the
+  app doesn't ask for; loopback is allowed:
+
+  ```
+  python -m http.server 8000 --bind 127.0.0.1     # in data/packs, in the background
+  adb reverse tcp:8000 tcp:8000
+  ```
+
+  Then enter `http://127.0.0.1:8000/packs.json` under Settings > Puzzle packs > Test pack source.
+  Stop the server and run `adb reverse --remove-all` afterward. A shell `nc` through `adb reverse`
+  gets no answer when it half-closes (that's adb, not the server). Port 8765 can't be bound here.
+  The instrumented tests (`PackDownloadTest`, `PacksInAppTest`) run their own tiny server on
+  127.0.0.1 inside the test process (`TinyHttpServer`), so they need none of this.
+  `connectedDebugAndroidTest` installs over the app without clearing it, so packs downloaded by
+  hand are still there during the tests: a test about the starter set's own contents opens the
+  starter file itself (as `PracticeTagsTest` does), not `appContainer.puzzleDatabase`.
 - Python 3.13 and uv are installed for the data scripts. Gradle comes from the project's wrapper
   (`gradlew`), so it isn't installed separately.
 

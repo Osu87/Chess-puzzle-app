@@ -3,6 +3,7 @@ package io.github.osu87.chesspuzzles.ui
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.platform.LocalContext
@@ -24,6 +25,8 @@ import io.github.osu87.chesspuzzles.ui.about.LicenseScreen
 import io.github.osu87.chesspuzzles.ui.analysis.AnalysisScreen
 import io.github.osu87.chesspuzzles.ui.analysis.AnalysisViewModel
 import io.github.osu87.chesspuzzles.ui.home.HomeData
+import io.github.osu87.chesspuzzles.ui.packs.PacksScreen
+import io.github.osu87.chesspuzzles.ui.packs.PacksViewModel
 import io.github.osu87.chesspuzzles.ui.home.HomeScreen
 import io.github.osu87.chesspuzzles.ui.practice.PracticeScreen
 import io.github.osu87.chesspuzzles.ui.practice.PracticeViewModel
@@ -38,9 +41,11 @@ import io.github.osu87.chesspuzzles.ui.settings.SettingsScreen
 import io.github.osu87.chesspuzzles.ui.settings.boardTheme
 import io.github.osu87.chesspuzzles.ui.stats.StatsScreen
 import io.github.osu87.chesspuzzles.ui.stats.StatsViewModel
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
 
 /** The app's screens, as Navigation Compose routes. */
@@ -78,6 +83,10 @@ object Routes {
     @Serializable
     data class Analysis(val puzzleId: String)
 
+    /** The downloadable puzzle packs. */
+    @Serializable
+    data object Packs
+
     /** The app's version, credits and licences. */
     @Serializable
     data object About
@@ -93,8 +102,8 @@ object Routes {
 
 /**
  * The whole app: Home, rated puzzles, the theme and opening list and its puzzles, the review list
- * and its puzzles, the analysis board of a finished puzzle, the statistics, Settings with About
- * and the licence texts, and in debug builds the board demo. While reviews are switched off
+ * and its puzzles, the analysis board of a finished puzzle, the statistics, Settings with the
+ * puzzle packs, About and the licence texts, and in debug builds the board demo. While reviews are switched off
  * the review destinations close themselves, so none can be shown.
  *
  * @param initialSettings the settings as already read, used until the screens read them themselves
@@ -176,9 +185,22 @@ fun ChessPuzzlesAppUi(initialSettings: Settings = SettingsRepository.DEFAULTS) {
             composable<Routes.ReviewList> {
                 val reviewsEnabled = rememberReviewsEnabled(container.settings) { navController.popBackStack() }
                 val items by container.progress.reviewItems.collectAsStateWithLifecycle(initialValue = null)
+                val packsState by container.packs.state.collectAsStateWithLifecycle()
+                // Puzzles of a pack that is not on the phone (deleted, or not downloaded again after
+                // a restore) stay on the list, marked, and can't be opened until the pack is back.
+                val missing by produceState(emptySet<String>(), items, packsState.installed) {
+                    val ids = items.orEmpty().map { it.puzzleId }
+                    value = if (ids.isEmpty()) {
+                        emptySet()
+                    } else {
+                        val database = container.puzzleDatabase.database()
+                        withContext(Dispatchers.IO) { ids.filterTo(HashSet()) { database.puzzle(it) == null } }
+                    }
+                }
                 if (reviewsEnabled == true) {
                     ReviewListScreen(
                         items = items,
+                        missing = missing,
                         onStart = { navController.navigate(Routes.ReviewPuzzles()) { launchSingleTop = true } },
                         onOpen = { item -> navController.navigate(Routes.ReviewPuzzles(item.puzzleId)) { launchSingleTop = true } },
                     )
@@ -246,6 +268,7 @@ fun ChessPuzzlesAppUi(initialSettings: Settings = SettingsRepository.DEFAULTS) {
                     settings = settings,
                     onChange = { change -> container.appScope.launch { container.settings.apply(change) } },
                     onAbout = { navController.navigate(Routes.About) { launchSingleTop = true } },
+                    onPacks = { navController.navigate(Routes.Packs) { launchSingleTop = true } },
                     onBoardDemo = if (BuildConfig.DEBUG) {
                         { navController.navigate(Routes.BoardDemo) { launchSingleTop = true } }
                     } else {
@@ -253,6 +276,32 @@ fun ChessPuzzlesAppUi(initialSettings: Settings = SettingsRepository.DEFAULTS) {
                     },
                     onSeedHistory = if (BuildConfig.DEBUG) {
                         container::replaceWithMadeUpHistory
+                    } else {
+                        null
+                    },
+                )
+            }
+            composable<Routes.Packs> {
+                // Opening the screen reads the pack index (the network), once per visit.
+                val viewModel = viewModel { PacksViewModel(container.packs) }
+                val state by viewModel.state.collectAsStateWithLifecycle()
+                val testAddressFlow = container.packSource.testAddress
+                val testAddress = testAddressFlow?.collectAsStateWithLifecycle(initialValue = "")
+                PacksScreen(
+                    state = state,
+                    onRetry = viewModel::refresh,
+                    onDownload = viewModel::download,
+                    onCancel = viewModel::cancel,
+                    onDelete = viewModel::delete,
+                    onDismissMessage = viewModel::dismissMessage,
+                    debugAddress = testAddress?.value,
+                    onSaveDebugAddress = if (testAddressFlow != null) {
+                        { address ->
+                            container.appScope.launch {
+                                container.packSource.setTestAddress(address)
+                                container.packs.refresh()
+                            }
+                        }
                     } else {
                         null
                     },

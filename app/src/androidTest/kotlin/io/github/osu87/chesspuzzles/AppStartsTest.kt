@@ -66,12 +66,14 @@ class AppStartsTest {
     }
 
     @Test
-    fun theAppAsksForNoInternetAccess() {
+    fun theOnlyPermissionIsInternetAccess() {
         val context = composeRule.activity
         @Suppress("DEPRECATION")
         val info = context.packageManager.getPackageInfo(context.packageName, android.content.pm.PackageManager.GET_PERMISSIONS)
-        val requested = info.requestedPermissions.orEmpty().toList()
-        assertTrue(android.Manifest.permission.INTERNET !in requested, "requested: $requested")
+        // AndroidX adds a permission the app defines for itself (DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION),
+        // which grants nothing outside the app: leave out the app's own.
+        val requested = info.requestedPermissions.orEmpty().filterNot { it.startsWith(context.packageName + ".") }
+        assertEquals(listOf(android.Manifest.permission.INTERNET), requested, "requested: $requested")
     }
 
     @Test

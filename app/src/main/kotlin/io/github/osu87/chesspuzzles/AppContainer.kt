@@ -2,6 +2,7 @@ package io.github.osu87.chesspuzzles
 
 import android.app.Application
 import android.content.Context
+import android.os.storage.StorageManager
 import androidx.datastore.preferences.preferencesDataStore
 import io.github.osu87.chesspuzzles.data.backup.ProgressBackups
 import io.github.osu87.chesspuzzles.data.engine.AnalysisEngine
@@ -10,6 +11,13 @@ import io.github.osu87.chesspuzzles.data.engine.StockfishProcessFactory
 import io.github.osu87.chesspuzzles.data.progress.MadeUpHistory
 import io.github.osu87.chesspuzzles.data.progress.ProgressDatabase
 import io.github.osu87.chesspuzzles.data.progress.ProgressRepository
+import io.github.osu87.chesspuzzles.core.packs.SUPPORTED_PACK_SCHEMA_VERSION
+import io.github.osu87.chesspuzzles.data.packs.PackDownloads
+import io.github.osu87.chesspuzzles.data.packs.PackFiles
+import io.github.osu87.chesspuzzles.data.packs.PackManager
+import io.github.osu87.chesspuzzles.data.packs.PackSource
+import io.github.osu87.chesspuzzles.data.packs.UrlConnectionHttp
+import io.github.osu87.chesspuzzles.data.puzzles.CombinedPuzzleDatabase
 import io.github.osu87.chesspuzzles.data.puzzles.PracticeTag
 import io.github.osu87.chesspuzzles.data.puzzles.PuzzleDatabaseProvider
 import io.github.osu87.chesspuzzles.data.puzzles.PuzzleSupplier
@@ -27,10 +35,15 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
+import java.io.File
+import java.io.IOException
 import java.time.ZoneId
 import kotlin.random.Random
 
 private val Context.settingsStore by preferencesDataStore(name = "settings")
+
+/** Debug builds only: the test address of a pack index. Not in Auto Backup (see backup_rules.xml). */
+private val Context.packSourceStore by preferencesDataStore(name = "pack_source")
 
 /**
  * The app's long-lived objects, made once per process. No DI framework: screens take what they
@@ -49,11 +62,60 @@ class AppContainer(context: Context) {
         pieceSetIds = PieceSetCatalog.SHIPPED_IDS.toSet(),
     )
 
-    /** The starter database, copied out of the assets on the first launch. */
+    /** The starter set and the installed puzzle packs, as one database (see [puzzleDatabase]). */
+    val puzzleSources = CombinedPuzzleDatabase()
+
+    /** Where the pack index is: built in (empty until the owner sets up hosting), or a debug test address. */
+    val packSource = PackSource(
+        builtIn = BuildConfig.PACK_INDEX_URL,
+        store = if (BuildConfig.DEBUG) app.packSourceStore else null,
+    )
+
+    private val packFiles = PackFiles.inNoBackupDir(app.noBackupFilesDir)
+
+    /**
+     * The downloadable puzzle packs. The only part of the app that uses the network, and only when
+     * the player opens the Packs screen, asks it to look again, or downloads a pack.
+     */
+    val packs: PackManager = PackManager(
+        files = packFiles,
+        downloads = PackDownloads(
+            files = packFiles,
+            // Release builds: https only (the network security config says the same). Debug builds
+            // may also use http, for a test server on the PC.
+            http = UrlConnectionHttp(
+                allowCleartext = BuildConfig.DEBUG,
+                userAgent = "ChessPuzzles/${BuildConfig.VERSION_NAME} (Android)",
+            ),
+            checkPack = { file, entry -> SqlitePuzzleDatabase.openPack(file, entry.id, SUPPORTED_PACK_SCHEMA_VERSION).close() },
+            freeSpace = ::allocatableBytes,
+        ),
+        database = puzzleSources,
+        scope = appScope,
+        sourceUrl = packSource::current,
+        onPacksChanged = { practiceCatalogue.invalidate() },
+    )
+
+    /** The bytes Android can make free in [directory]'s storage, cached files of other apps included. */
+    private fun allocatableBytes(directory: File): Long {
+        val storage = app.getSystemService(StorageManager::class.java)
+        return try {
+            storage.getAllocatableBytes(storage.getUuidForPath(directory))
+        } catch (e: IOException) {
+            directory.usableSpace
+        }
+    }
+
+    /**
+     * The puzzles: the starter database, copied out of the assets on the first launch, and every
+     * installed pack ([puzzleSources]).
+     */
     val puzzleDatabase = PuzzleDatabaseProvider(appScope, Dispatchers.IO) {
         val installer = StarterDatabaseInstaller.forApp(app)
         installer.install()
-        SqlitePuzzleDatabase.open(installer.databaseFile)
+        puzzleSources.setStarter(SqlitePuzzleDatabase.open(installer.databaseFile))
+        packs.openInstalled()
+        puzzleSources
     }.also { it.start() }
 
     /** The player's rating and attempts, in the normal database folder (backed up). */
@@ -96,8 +158,11 @@ class AppContainer(context: Context) {
         enabled = { settings.settings.first().reviewsEnabled },
     )
 
-    /** The themes and openings with their puzzle counts, read once per app run, off the main thread. */
-    val practiceCatalogue = PracticeCatalogueLoader {
+    /**
+     * The themes and openings with their puzzle counts, read once per app run, off the main thread,
+     * and again after a pack is installed or deleted.
+     */
+    val practiceCatalogue: PracticeCatalogueLoader = PracticeCatalogueLoader {
         val database = puzzleDatabase.database()
         withContext(Dispatchers.IO) { PracticeCatalogue(database.tags()) }
     }

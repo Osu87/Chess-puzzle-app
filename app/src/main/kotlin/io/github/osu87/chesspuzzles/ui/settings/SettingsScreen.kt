@@ -83,6 +83,7 @@ object SettingsTestTags {
     const val Sounds = "settings-sounds"
     const val Vibration = "settings-vibration"
     const val About = "settings-about"
+    const val Packs = "settings-packs"
     const val BoardDemo = "settings-board-demo"
     const val SeedHistory = "settings-seed-history"
     const val SeedHistoryConfirm = "settings-seed-history-confirm"
@@ -97,6 +98,7 @@ object SettingsTestTags {
  *
  * @param onChange saves one change
  * @param onAbout opens the About screen
+ * @param onPacks Opens the puzzle packs, or null to leave the button out.
  * @param onBoardDemo Opens the board demo, or null to leave it out (release builds).
  * @param onSeedHistory Replaces all progress with a made-up history, after asking; null to leave
  *   it out (release builds).
@@ -111,6 +113,7 @@ fun SettingsScreen(
     modifier: Modifier = Modifier,
     onSeedHistory: (suspend () -> Unit)? = null,
     backup: (@Composable () -> Unit)? = null,
+    onPacks: (() -> Unit)? = null,
 ) {
     Scaffold(modifier = modifier.fillMaxSize()) { innerPadding ->
         Column(
@@ -186,6 +189,21 @@ fun SettingsScreen(
                 onChange = { onChange(SettingChange.ReviewsEnabled(it)) },
                 tag = SettingsTestTags.Reviews,
             )
+            if (onPacks != null) {
+                OutlinedButton(
+                    onClick = onPacks,
+                    modifier = Modifier.fillMaxWidth().padding(top = 4.dp).testTag(SettingsTestTags.Packs),
+                ) {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Text(stringResource(R.string.settings_packs))
+                        Text(
+                            stringResource(R.string.settings_packs_detail),
+                            style = MaterialTheme.typography.bodySmall,
+                            textAlign = TextAlign.Center,
+                        )
+                    }
+                }
+            }
 
             if (backup != null) {
                 SectionHeading(R.string.settings_section_backup)

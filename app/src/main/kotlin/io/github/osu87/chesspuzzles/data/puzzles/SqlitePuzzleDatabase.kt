@@ -3,14 +3,16 @@ package io.github.osu87.chesspuzzles.data.puzzles
 import android.database.Cursor
 import android.database.sqlite.SQLiteDatabase
 import io.github.osu87.chesspuzzles.core.model.Puzzle
+import io.github.osu87.chesspuzzles.data.packs.PackCheckException
 import io.github.osu87.chesspuzzles.core.picker.PuzzleSource
 import java.io.Closeable
 import java.io.File
 
 /**
- * A puzzle database file (the starter set, later a downloaded pack), opened read-only with plain
+ * A puzzle database file (the starter set or a downloaded pack), opened read-only with plain
  * [SQLiteDatabase]: never Room and never WAL, as CLAUDE.md says. The schema is the starter
- * database's: `puzzles`, `tags`, `puzzle_tags` and `meta`.
+ * database's: `puzzles`, `tags`, `puzzle_tags` and `meta`. Several files are joined into one
+ * [PuzzleDatabase] by [CombinedPuzzleDatabase].
  *
  * Queries stay within what Android 8.0's SQLite has: no window functions.
  */
@@ -50,8 +52,15 @@ class SqlitePuzzleDatabase private constructor(private val db: SQLiteDatabase) :
             rows
         }
 
+    /** `PRAGMA user_version`: the schema version the file was written in. */
+    val schemaVersion: Int get() = db.rawQuery("PRAGMA user_version", null).use { if (it.moveToFirst()) it.getInt(0) else 0 }
+
+    /** The value of [key] in the `meta` table, or null. */
+    fun meta(key: String): String? =
+        db.rawQuery("SELECT value FROM meta WHERE key = ?", arrayOf(key)).use { if (it.moveToFirst()) it.getString(0) else null }
+
     /** [kind] null: a tag of either kind with that name. */
-    private fun ratingBounds(tag: String?, kind: TagKind?): IntRange? {
+    internal fun ratingBounds(tag: String?, kind: TagKind?): IntRange? {
         val (sql, args) = if (tag == null) {
             "SELECT MIN(rating), MAX(rating) FROM puzzles" to null
         } else {
@@ -62,7 +71,19 @@ class SqlitePuzzleDatabase private constructor(private val db: SQLiteDatabase) :
         }
     }
 
-    private fun randomIds(ratings: IntRange, tag: String?, kind: TagKind?, limit: Int): List<String> {
+    /** How many puzzles with [tag] (of [kind], or of either kind if null) are rated in [ratings]. */
+    internal fun count(ratings: IntRange, tag: String?, kind: TagKind?): Int {
+        if (ratings.isEmpty()) return 0
+        val (sql, args) = if (tag == null) {
+            "SELECT COUNT(*) FROM puzzles WHERE rating BETWEEN ${ratings.first} AND ${ratings.last}" to null
+        } else {
+            "SELECT COUNT(DISTINCT puzzle_rowid) FROM puzzle_tags WHERE tag_id IN (${tagIds(kind)}) " +
+                "AND rating BETWEEN ${ratings.first} AND ${ratings.last}" to tagArgs(tag, kind)
+        }
+        return db.rawQuery(sql, args).use { if (it.moveToFirst()) it.getInt(0) else 0 }
+    }
+
+    internal fun randomIds(ratings: IntRange, tag: String?, kind: TagKind?, limit: Int): List<String> {
         if (ratings.isEmpty() || limit <= 0) return emptyList()
         // The numbers are Ints, so writing them into the SQL is safe; only the tag is text.
         val (sql, args) = if (tag == null) {
@@ -74,7 +95,7 @@ class SqlitePuzzleDatabase private constructor(private val db: SQLiteDatabase) :
         return db.rawQuery(sql, args).use { it.strings() }
     }
 
-    private fun allIds(ratings: IntRange, tag: String?, kind: TagKind?): List<String> {
+    internal fun allIds(ratings: IntRange, tag: String?, kind: TagKind?): List<String> {
         if (ratings.isEmpty()) return emptyList()
         val (sql, args) = if (tag == null) {
             "SELECT puzzle_id FROM puzzles WHERE rating BETWEEN ${ratings.first} AND ${ratings.last}" to null
@@ -140,5 +161,31 @@ class SqlitePuzzleDatabase private constructor(private val db: SQLiteDatabase) :
                 SQLiteDatabase.OPEN_READONLY or SQLiteDatabase.NO_LOCALIZED_COLLATORS,
             ),
         )
+
+        /**
+         * Opens the downloaded pack [file] read-only and checks it is pack [packId] in a schema
+         * this app reads (`PRAGMA user_version` from 1 to [maxSchemaVersion]) with the four tables.
+         *
+         * @throws PackCheckException (or an SQLite exception) saying what is wrong; the file is then closed.
+         */
+        fun openPack(file: File, packId: String, maxSchemaVersion: Int): SqlitePuzzleDatabase {
+            val db = open(file)
+            try {
+                val version = db.schemaVersion
+                if (version !in 1..maxSchemaVersion) {
+                    throw PackCheckException("schema version $version, this app reads 1 to $maxSchemaVersion", newerSchema = version > maxSchemaVersion)
+                }
+                val found = db.meta("pack_id")
+                if (found != packId) throw PackCheckException("the file is pack \"$found\", not \"$packId\"")
+                // Every table the app reads must be there and readable.
+                db.ratingBounds(null, null)
+                db.tags()
+                db.count(0..0, "x", TagKind.THEME)
+                return db
+            } catch (e: Exception) {
+                db.close()
+                throw e
+            }
+        }
     }
 }

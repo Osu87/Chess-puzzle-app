@@ -43,6 +43,8 @@ object ReviewTestTags {
  * rating. [onStart] reviews them all from the oldest; [onOpen] starts with the one tapped.
  *
  * @param items The list, or null while it is being read.
+ * @param missing Ids of puzzles on the list that are not on the phone (their pack was deleted, or
+ *   not downloaded again after a restore): shown as such, and can't be opened.
  */
 @Composable
 fun ReviewListScreen(
@@ -50,6 +52,7 @@ fun ReviewListScreen(
     onStart: () -> Unit,
     onOpen: (ReviewItem) -> Unit,
     modifier: Modifier = Modifier,
+    missing: Set<String> = emptySet(),
 ) {
     val format = remember { DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT) }
     Scaffold(modifier = modifier.fillMaxSize()) { innerPadding ->
@@ -85,20 +88,26 @@ fun ReviewListScreen(
                     }
                     LazyColumn(Modifier.fillMaxSize().testTag(ReviewTestTags.List)) {
                         items(items, key = { it.puzzleId }) { item ->
+                            val absent = item.puzzleId in missing
                             ListItem(
                                 headlineContent = {
                                     Text(stringResource(R.string.review_failed_at, format.format(Date(item.lastFailedAtEpochMs))))
                                 },
                                 supportingContent = {
-                                    Text(
-                                        if (item.timesFailed > 1) {
-                                            pluralStringResource(R.plurals.review_rating_times, item.timesFailed, item.puzzleRating, item.timesFailed)
-                                        } else {
-                                            stringResource(R.string.review_rating, item.puzzleRating)
-                                        },
-                                    )
+                                    Column {
+                                        Text(
+                                            if (item.timesFailed > 1) {
+                                                pluralStringResource(R.plurals.review_rating_times, item.timesFailed, item.puzzleRating, item.timesFailed)
+                                            } else {
+                                                stringResource(R.string.review_rating, item.puzzleRating)
+                                            },
+                                        )
+                                        if (absent) {
+                                            Text(stringResource(R.string.review_missing), color = MaterialTheme.colorScheme.error)
+                                        }
+                                    }
                                 },
-                                modifier = Modifier.clickable { onOpen(item) }.testTag(ReviewTestTags.entry(item.puzzleId)),
+                                modifier = Modifier.clickable(enabled = !absent) { onOpen(item) }.testTag(ReviewTestTags.entry(item.puzzleId)),
                             )
                             HorizontalDivider()
                         }

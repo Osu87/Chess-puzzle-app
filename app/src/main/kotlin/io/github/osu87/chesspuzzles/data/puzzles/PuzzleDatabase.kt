@@ -7,9 +7,9 @@ import io.github.osu87.chesspuzzles.core.picker.PuzzleSource
  * Where the app's puzzles come from: what [io.github.osu87.chesspuzzles.core.picker.PuzzlePicker]
  * needs to choose one, and loading the one it chose.
  *
- * Today there is one, the starter set shipped in the app ([SqlitePuzzleDatabase]). Downloaded
- * puzzle packs (v0.8.0) are further files with the same schema; joining several into one
- * [PuzzleDatabase] is then a matter of answering each query from every file.
+ * The app's is [CombinedPuzzleDatabase]: the starter set shipped in the app and every downloaded
+ * puzzle pack (files with the same schema, each a [SqlitePuzzleDatabase]), each query answered
+ * from every file.
  *
  * Every method reads the disk: call them off the main thread.
  */

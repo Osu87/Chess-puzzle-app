@@ -45,9 +45,16 @@ class PracticeTagsTest {
         TagKind.OPENING -> tag.name in openingTags
     }
 
+    /** The starter set's own tags: the app's database also has those of any pack installed on the device. */
+    private fun starterTags(): List<TagRow> {
+        database() // the starter set is copied out of the assets by now
+        val file = File(context.noBackupFilesDir, "puzzles/${StarterDatabaseInstaller.DATABASE_FILE}")
+        return SqlitePuzzleDatabase.open(file).use { it.tags() }
+    }
+
     @Test
     fun everyThemeAndOpeningOfTheTagsTableIsListedInAGroup() {
-        val rows = database().tags()
+        val rows = starterTags()
         assertEquals(73, rows.count { it.tag.kind == TagKind.THEME })
         assertEquals(1164, rows.count { it.tag.kind == TagKind.OPENING })
         val catalogue = PracticeCatalogue(rows)

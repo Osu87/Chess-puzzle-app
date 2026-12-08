@@ -24,8 +24,15 @@ android {
         applicationId = "io.github.osu87.chesspuzzles"
         minSdk = 26
         targetSdk = 37
-        versionCode = 7
-        versionName = "0.7.0"
+        versionCode = 8
+        versionName = "0.8.0"
+
+        // Where the app finds the downloadable puzzle packs: the address of their packs.json
+        // (build_pack.py). Empty until the owner chooses where the packs are hosted; the Packs
+        // screen then says no pack source is set up. `-PpackIndexUrl=https://...` sets it for one
+        // build. Debug builds can also enter a test address on the Packs screen.
+        val packIndexUrl = providers.gradleProperty("packIndexUrl").orNull.orEmpty()
+        buildConfigField("String", "PACK_INDEX_URL", "\"${packIndexUrl.replace("\\", "\\\\").replace("\"", "\\\"")}\"")
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
@@ -58,7 +65,7 @@ android {
 
     buildFeatures {
         compose = true
-        // BuildConfig.DEBUG keeps the board demo out of release builds.
+        // BuildConfig.DEBUG keeps the board demo out of release builds; PACK_INDEX_URL is the pack source.
         buildConfig = true
     }
 }

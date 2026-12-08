@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Release builds: HTTPS only. The app's only network use is downloading puzzle packs
+    (Settings > Puzzle packs), and they must come over HTTPS. Debug builds replace this file with
+    src/debug/res/xml/network_security_config.xml, which also allows plain HTTP, so the emulator can
+    reach a test server on the PC at http://10.0.2.2:<port>/ (see CLAUDE.md).
+-->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="false" />
+</network-security-config>

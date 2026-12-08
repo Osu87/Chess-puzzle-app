@@ -148,4 +148,9 @@ class PracticeCatalogueLoader(private val build: suspend () -> PracticeCatalogue
 
     suspend fun catalogue(): PracticeCatalogue =
         catalogue ?: mutex.withLock { catalogue ?: build().also { catalogue = it } }
+
+    /** Forgets the catalogue, so the next [catalogue] reads it again (after a pack is installed or deleted). */
+    fun invalidate() {
+        catalogue = null
+    }
 }
