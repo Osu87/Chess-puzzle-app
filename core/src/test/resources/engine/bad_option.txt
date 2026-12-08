@@ -1,0 +1,4 @@
+# Stockfish 19 (x86_64, Android emulator). Sent: setoption name Foo value 1 | isready | 
+Stockfish 19 by the Stockfish developers (see AUTHORS file)
+No such option: Foo
+readyok

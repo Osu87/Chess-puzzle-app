@@ -1,0 +1,16 @@
+# Stockfish 19 (x86_64, Android emulator). Sent: setoption name MultiPV value 3 | setoption name UCI_ShowWDL value true | position fen r1bqkbnr/pppp1ppp/2n5/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R w KQkq - 2 3 | go depth 3 | 
+Stockfish 19 by the Stockfish developers (see AUTHORS file)
+info string Available processors: 0-5
+info string Using 1 thread
+info string NNUE evaluation using nn-1a298aa575a0.nnue (109MiB, (86896, 1024, 32, 32, 1))
+info string Network replica 1: Local memory. Shared memory not supported by the OS. Local allocation fallback.
+info depth 1 seldepth 2 multipv 1 score cp 38 wdl 78 918 4 nodes 136 nps 136000 hashfull 0 tbhits 0 time 1 pv c2c3
+info depth 1 seldepth 5 multipv 2 score cp 32 wdl 64 931 5 nodes 136 nps 136000 hashfull 0 tbhits 0 time 1 pv f1b5
+info depth 1 seldepth 2 multipv 3 score cp 30 wdl 58 936 6 nodes 136 nps 136000 hashfull 0 tbhits 0 time 1 pv f1c4
+info depth 2 seldepth 3 multipv 1 score cp 52 wdl 127 871 2 nodes 454 nps 454000 hashfull 0 tbhits 0 time 1 pv c2c3
+info depth 2 seldepth 6 multipv 2 score cp 34 wdl 66 929 5 nodes 454 nps 454000 hashfull 0 tbhits 0 time 1 pv b1c3
+info depth 2 seldepth 5 multipv 3 score cp 30 wdl 58 936 6 nodes 454 nps 454000 hashfull 0 tbhits 0 time 1 pv f1b5 d7d6
+info depth 3 seldepth 8 multipv 1 score cp 35 wdl 70 925 5 nodes 1451 nps 725500 hashfull 0 tbhits 0 time 2 pv b1c3 g8f6 d2d4 e5d4
+info depth 3 seldepth 8 multipv 2 score cp 33 wdl 65 930 5 nodes 1451 nps 725500 hashfull 0 tbhits 0 time 2 pv f1b5 g8f6
+info depth 3 seldepth 6 multipv 3 score cp 28 wdl 54 940 6 nodes 1451 nps 725500 hashfull 0 tbhits 0 time 2 pv f1e2 d7d5
+bestmove b1c3 ponder g8f6

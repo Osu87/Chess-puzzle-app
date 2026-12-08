@@ -1,0 +1,11 @@
+# Stockfish 19 (x86_64, Android emulator). Sent: position fen r5k1/5ppp/8/8/8/8/4RPPP/4R1K1 w - - 0 1 | go depth 4 | 
+Stockfish 19 by the Stockfish developers (see AUTHORS file)
+info string Available processors: 0-5
+info string Using 1 thread
+info string NNUE evaluation using nn-1a298aa575a0.nnue (109MiB, (86896, 1024, 32, 32, 1))
+info string Network replica 1: Local memory. Shared memory not supported by the OS. Local allocation fallback.
+info depth 1 seldepth 4 multipv 1 score mate 2 nodes 27 nps 27000 hashfull 0 tbhits 0 time 1 pv e2e8 a8e8 e1e8
+info depth 2 seldepth 4 multipv 1 score mate 2 nodes 76 nps 76000 hashfull 0 tbhits 0 time 1 pv e2e8 a8e8 e1e8
+info depth 3 seldepth 4 multipv 1 score mate 2 nodes 120 nps 120000 hashfull 0 tbhits 0 time 1 pv e2e8 a8e8 e1e8
+info depth 4 seldepth 4 multipv 1 score mate 2 nodes 154 nps 154000 hashfull 0 tbhits 0 time 1 pv e2e8 a8e8 e1e8
+bestmove e2e8 ponder a8e8
