@@ -88,8 +88,9 @@ item in it is done. See [CLAUDE.md](CLAUDE.md) for the puzzle data and technical
 ## v0.4.0 Statistics screen
 
 - [x] Graph of the player's rating
-  - [ ] A choice of what runs along the bottom of the graph: puzzles or dates (**Decided**, asked for on 2026-12-08)
+  - [x] A choice of what runs along the bottom of the graph: puzzles or dates (**Decided**, asked for on 2026-12-08)
     - **Proposed**: puzzles are shown first, as built in v0.4.0 (every puzzle gets the same room, so busy days don't bunch up), and the choice is remembered
+    - **Proposed**: two buttons above the graph, "Puzzles" and "Dates". With dates, the labels are round dates (days, Mondays, first days of months or years, whichever gives up to about four or five that fit without overlapping) in the phone's language and time zone. Puzzles all done on one day get one label for that day; the starting rating sits at the first puzzle's time
     - Done when: switching redraws the graph straight away; with dates, each point sits at the time its puzzle was completed and the axis shows dates
   - **Proposed**: review puzzles are left out of the graph (they never change the rating)
 - [x] Number of puzzles completed

@@ -16,6 +16,7 @@ import io.github.osu87.chesspuzzles.BuildConfig
 import io.github.osu87.chesspuzzles.appContainer
 import io.github.osu87.chesspuzzles.data.puzzles.PracticeTag
 import io.github.osu87.chesspuzzles.data.puzzles.TagKind
+import io.github.osu87.chesspuzzles.data.settings.SettingChange
 import io.github.osu87.chesspuzzles.data.settings.Settings
 import io.github.osu87.chesspuzzles.data.settings.SettingsRepository
 import io.github.osu87.chesspuzzles.ui.about.AboutScreen
@@ -213,6 +214,10 @@ fun ChessPuzzlesAppUi(initialSettings: Settings = SettingsRepository.DEFAULTS) {
                 val state by viewModel.state.collectAsStateWithLifecycle()
                 StatsScreen(
                     state = state,
+                    graphAxis = settings.graphAxis,
+                    onGraphAxis = { axis ->
+                        container.appScope.launch { container.settings.apply(SettingChange.RatingGraphAxis(axis)) }
+                    },
                     onPlay = {
                         navController.navigate(Routes.Puzzle) {
                             popUpTo(Routes.Home)

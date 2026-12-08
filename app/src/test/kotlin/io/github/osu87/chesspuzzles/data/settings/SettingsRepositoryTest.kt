@@ -154,6 +154,7 @@ class SettingsRepositoryTest {
                 it[SettingsRepository.PIECE_SET] = "merida"
                 it[SettingsRepository.THEME_MODE] = "sepia"
                 it[SettingsRepository.ACCENT] = "chartreuse"
+                it[SettingsRepository.GRAPH_AXIS] = "weeks"
                 it[booleanPreferencesKey("sounds")] = true
             }
         }
@@ -192,5 +193,17 @@ class SettingsRepositoryTest {
         assertEquals(listOf("green", "blue", "purple", "orange", "red"), AccentColor.entries.map { it.key })
         assertEquals(null, ThemeMode.of("nope"))
         assertEquals(null, AccentColor.of(null))
+        assertEquals(listOf("puzzles", "dates"), GraphAxis.entries.map { it.key })
+        assertEquals(null, GraphAxis.of("weeks"))
+    }
+
+    @Test
+    fun `the rating graph starts on puzzles and remembers dates`() {
+        val repository = repository()
+        assertEquals(GraphAxis.Puzzles, repository.current().graphAxis)
+        runBlocking { repository.apply(SettingChange.RatingGraphAxis(GraphAxis.Dates)) }
+        assertEquals(GraphAxis.Dates, repository.current().graphAxis)
+        closeAll()
+        assertEquals(GraphAxis.Dates, repository().current().graphAxis)
     }
 }

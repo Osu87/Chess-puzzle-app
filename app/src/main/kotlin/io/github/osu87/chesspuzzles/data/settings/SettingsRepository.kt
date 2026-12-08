@@ -38,6 +38,20 @@ enum class AccentColor(val key: String) {
     }
 }
 
+/** What runs along the bottom of the rating graph. */
+enum class GraphAxis(val key: String) {
+    /** Every puzzle gets the same room, so busy days don't bunch up. */
+    Puzzles("puzzles"),
+
+    /** Each point sits at the time its puzzle was completed. */
+    Dates("dates"),
+    ;
+
+    companion object {
+        fun of(key: String?): GraphAxis? = entries.firstOrNull { it.key == key }
+    }
+}
+
 /** The player's settings. The defaults are the owner's decisions in TODO.md, or marked **Proposed**. */
 data class Settings(
     /** Letters and numbers along the board's edges. **Decided**: shown by default. */
@@ -66,6 +80,11 @@ data class Settings(
     val sounds: Boolean = false,
     /** A short vibration on each move. **Decided**: off by default. */
     val vibration: Boolean = false,
+    /**
+     * What runs along the bottom of the rating graph (**Decided**: a choice of both). **Proposed**:
+     * puzzles first; the choice is remembered.
+     */
+    val graphAxis: GraphAxis = GraphAxis.Puzzles,
 ) {
     companion object {
         const val DEFAULT_BOARD_THEME = "brown"
@@ -85,6 +104,7 @@ sealed interface SettingChange {
     data class DynamicColor(val on: Boolean) : SettingChange
     data class Sounds(val on: Boolean) : SettingChange
     data class Vibration(val on: Boolean) : SettingChange
+    data class RatingGraphAxis(val axis: GraphAxis) : SettingChange
 }
 
 /**
@@ -113,6 +133,7 @@ class SettingsRepository(
             dynamicColor = prefs[DYNAMIC_COLOR] ?: DEFAULTS.dynamicColor,
             sounds = prefs[SOUNDS] ?: DEFAULTS.sounds,
             vibration = prefs[VIBRATION] ?: DEFAULTS.vibration,
+            graphAxis = GraphAxis.of(prefs[GRAPH_AXIS]) ?: DEFAULTS.graphAxis,
         )
     }.distinctUntilChanged()
 
@@ -158,6 +179,10 @@ class SettingsRepository(
         store.edit { it[VIBRATION] = on }
     }
 
+    suspend fun setGraphAxis(axis: GraphAxis) {
+        store.edit { it[GRAPH_AXIS] = axis.key }
+    }
+
     /** Saves [change]. */
     suspend fun apply(change: SettingChange) {
         when (change) {
@@ -171,6 +196,7 @@ class SettingsRepository(
             is SettingChange.DynamicColor -> setDynamicColor(change.on)
             is SettingChange.Sounds -> setSounds(change.on)
             is SettingChange.Vibration -> setVibration(change.on)
+            is SettingChange.RatingGraphAxis -> setGraphAxis(change.axis)
         }
     }
 
@@ -191,5 +217,6 @@ class SettingsRepository(
         private val DYNAMIC_COLOR = booleanPreferencesKey("dynamic_color")
         private val SOUNDS = booleanPreferencesKey("sounds")
         private val VIBRATION = booleanPreferencesKey("vibration")
+        internal val GRAPH_AXIS = stringPreferencesKey("graph_axis")
     }
 }

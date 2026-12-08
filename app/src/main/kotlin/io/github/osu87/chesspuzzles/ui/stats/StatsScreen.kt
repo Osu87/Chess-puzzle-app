@@ -18,6 +18,9 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -39,6 +42,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.github.osu87.chesspuzzles.R
 import io.github.osu87.chesspuzzles.core.stats.StatsDefaults
+import io.github.osu87.chesspuzzles.data.settings.GraphAxis
 import io.github.osu87.chesspuzzles.ui.RatingText
 import java.time.format.DateTimeFormatter
 import kotlin.math.roundToInt
@@ -48,6 +52,8 @@ object StatsTestTags {
     const val Screen = "stats-screen"
     const val Empty = "stats-empty"
     const val Graph = "stats-graph"
+    const val GraphCaption = "stats-graph-caption"
+    fun graphAxis(axis: GraphAxis) = "stats-graph-axis-${axis.key}"
     const val Rating = "stats-rating"
     const val Completed = "stats-completed"
     const val Today = "stats-today"
@@ -68,9 +74,16 @@ object StatsTestTags {
  * recent days, weeks and months from the saved counts. A new player sees a short welcome instead.
  *
  * @param onPlay Starts a rated puzzle, from the empty state.
+ * @param graphAxis What runs along the bottom of the rating graph; [onGraphAxis] saves a new choice.
  */
 @Composable
-fun StatsScreen(state: StatsUiState, onPlay: () -> Unit, modifier: Modifier = Modifier) {
+fun StatsScreen(
+    state: StatsUiState,
+    onPlay: () -> Unit,
+    modifier: Modifier = Modifier,
+    graphAxis: GraphAxis = GraphAxis.Puzzles,
+    onGraphAxis: (GraphAxis) -> Unit = {},
+) {
     Scaffold(modifier = modifier.fillMaxSize().testTag(StatsTestTags.Screen)) { innerPadding ->
         Column(
             Modifier
@@ -86,7 +99,7 @@ fun StatsScreen(state: StatsUiState, onPlay: () -> Unit, modifier: Modifier = Mo
                     CircularProgressIndicator()
                 }
 
-                is StatsUiState.Ready -> if (state.summary.isEmpty) EmptyState(onPlay) else Summary(state.summary)
+                is StatsUiState.Ready -> if (state.summary.isEmpty) EmptyState(onPlay) else Summary(state.summary, graphAxis, onGraphAxis)
             }
         }
     }
@@ -112,7 +125,7 @@ private fun EmptyState(onPlay: () -> Unit) {
 }
 
 @Composable
-private fun Summary(summary: StatsSummary) {
+private fun Summary(summary: StatsSummary, graphAxis: GraphAxis, onGraphAxis: (GraphAxis) -> Unit) {
     val locale = LocalConfiguration.current.locales[0]
     Section(stringResource(R.string.stats_rating)) {
         Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
@@ -132,11 +145,18 @@ private fun Summary(summary: StatsSummary) {
                 )
             }
         }
-        RatingChartView(summary.chart, Modifier.padding(top = 8.dp))
+        GraphAxisPicker(graphAxis, onGraphAxis)
+        RatingChartView(summary.chart, graphAxis)
         Text(
-            stringResource(R.string.stats_graph_caption),
+            stringResource(
+                when (graphAxis) {
+                    GraphAxis.Puzzles -> R.string.stats_graph_caption
+                    GraphAxis.Dates -> R.string.stats_graph_caption_dates
+                },
+            ),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.testTag(StatsTestTags.GraphCaption),
         )
     }
 
@@ -204,6 +224,26 @@ private fun Summary(summary: StatsSummary) {
                 summary.lastMonths.map { monthFormat.format(it.start) to it.puzzles },
                 Modifier.weight(1f),
             )
+        }
+    }
+}
+
+/** Puzzles or dates along the bottom of the rating graph. */
+@Composable
+private fun GraphAxisPicker(selected: GraphAxis, onPick: (GraphAxis) -> Unit) {
+    val axes = listOf(
+        GraphAxis.Puzzles to R.string.stats_graph_axis_puzzles,
+        GraphAxis.Dates to R.string.stats_graph_axis_dates,
+    )
+    SingleChoiceSegmentedButtonRow(Modifier.padding(top = 8.dp)) {
+        for ((index, entry) in axes.withIndex()) {
+            val (axis, label) = entry
+            SegmentedButton(
+                selected = axis == selected,
+                onClick = { onPick(axis) },
+                shape = SegmentedButtonDefaults.itemShape(index, axes.size),
+                modifier = Modifier.testTag(StatsTestTags.graphAxis(axis)),
+            ) { Text(stringResource(label)) }
         }
     }
 }

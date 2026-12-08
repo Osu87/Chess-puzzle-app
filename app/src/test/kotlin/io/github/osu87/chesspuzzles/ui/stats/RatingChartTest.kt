@@ -10,6 +10,9 @@ class RatingChartTest {
 
     private fun graph(vararg ratings: Double) = ratings.mapIndexed { i, r -> RatingPoint(if (i == 0) null else i * 1000L, r) }
 
+    /** The point [graph] gives after [puzzles] puzzles: the start takes the first puzzle's time. */
+    private fun point(puzzles: Int, rating: Double) = ChartPoint(puzzles, rating, maxOf(1, puzzles) * 1000L)
+
     private fun assertSensible(chart: RatingChart) {
         assertTrue(chart.high - chart.low >= RatingCharts.MIN_RATING_SPAN, "$chart")
         assertTrue(chart.points.all { it.rating >= chart.low && it.rating <= chart.high }, "$chart")
@@ -32,7 +35,7 @@ class RatingChartTest {
     @Test
     fun onePointIsCentredInAHundredPointRange() {
         val chart = RatingCharts.of(graph(1500.0))
-        assertEquals(listOf(ChartPoint(0, 1500.0)), chart.points)
+        assertEquals(listOf(ChartPoint(0, 1500.0, null)), chart.points)
         assertEquals(listOf(0), chart.puzzleTicks)
         assertEquals(1450, chart.low)
         assertEquals(1550, chart.high)
@@ -56,10 +59,10 @@ class RatingChartTest {
         ratings[3456] = 1000.0 // a dip
         val chart = RatingCharts.of(graph(*ratings))
         assertTrue(chart.points.size <= RatingCharts.MAX_DRAWN_POINTS, "${chart.points.size}")
-        assertEquals(ChartPoint(0, ratings.first()), chart.points.first())
-        assertEquals(ChartPoint(4999, ratings.last()), chart.points.last())
-        assertTrue(ChartPoint(2345, 2100.0) in chart.points)
-        assertTrue(ChartPoint(3456, 1000.0) in chart.points)
+        assertEquals(point(0, ratings.first()), chart.points.first())
+        assertEquals(point(4999, ratings.last()), chart.points.last())
+        assertTrue(point(2345, 2100.0) in chart.points)
+        assertTrue(point(3456, 1000.0) in chart.points)
         assertEquals(chart.points.sortedBy { it.puzzles }, chart.points)
         assertEquals(4999, chart.lastPuzzle)
         assertEquals(1000, chart.low)

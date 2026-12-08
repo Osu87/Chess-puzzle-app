@@ -16,7 +16,9 @@ milestone by milestone, and treat each item's "Done when" line as the test for f
   solving state machine), `rating`, `picker`, `stats`, `themes`, `engine` (UCI), `backup`, `packs`.
   `:app` packages: `data.puzzles`, `data.progress`, `data.settings`, `ui.board`, `ui.home`,
   `ui.puzzle`, `ui.practice` (theme and opening list), `ui.review` (review list), `ui.stats`
-  (statistics screen and the Canvas rating graph), `ui.settings`, `data.engine` (runs Stockfish:
+  (statistics screen and the Canvas rating graph: puzzles or dates along the bottom, the choice in
+  `Settings.graphAxis`; positions and labels are plain Kotlin in `RatingChart` and `DateTicks`),
+  `ui.settings`, `data.engine` (runs Stockfish:
   `StockfishEngine` owns the process and drives `core.engine.EngineSession`), `ui.analysis` (the
   analysis board after a puzzle, `AnalysisMoves` for the puzzle line and the player's side line),
   `ui.feedback` (move and capture sounds with `SoundPool`, and haptic feedback), `ui.about` (the

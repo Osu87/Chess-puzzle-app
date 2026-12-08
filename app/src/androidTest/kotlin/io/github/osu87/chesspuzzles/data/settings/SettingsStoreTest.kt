@@ -56,6 +56,7 @@ class SettingsStoreTest {
             dynamicColor = true,
             sounds = true,
             vibration = true,
+            graphAxis = GraphAxis.Dates,
         )
         withRepository { repository ->
             assertEquals(Settings(), repository.settings.first())
@@ -69,6 +70,7 @@ class SettingsStoreTest {
             repository.apply(SettingChange.DynamicColor(true))
             repository.apply(SettingChange.Sounds(true))
             repository.apply(SettingChange.Vibration(true))
+            repository.apply(SettingChange.RatingGraphAxis(GraphAxis.Dates))
             assertEquals(wanted, repository.settings.first())
         }
         assertEquals(wanted, withRepository { it.settings.first() })

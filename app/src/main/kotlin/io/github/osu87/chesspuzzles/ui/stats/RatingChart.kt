@@ -1,21 +1,28 @@
 package io.github.osu87.chesspuzzles.ui.stats
 
 import io.github.osu87.chesspuzzles.core.stats.RatingPoint
+import io.github.osu87.chesspuzzles.data.settings.GraphAxis
 import kotlin.math.ceil
 import kotlin.math.floor
 import kotlin.math.max
 import kotlin.math.pow
 
 /**
- * One point to draw: the rating after [puzzles] puzzles (0 is the starting rating).
+ * One point to draw: the rating after [puzzles] puzzles (0 is the starting rating), reached at
+ * [atEpochMs]. The starting rating has no time of its own: it takes the first puzzle's. Null only
+ * while there are no puzzles at all.
  */
-data class ChartPoint(val puzzles: Int, val rating: Double)
+data class ChartPoint(val puzzles: Int, val rating: Double, val atEpochMs: Long?)
+
+/** A label along the bottom: [position] from 0 (left end of the plot) to 1 (right end). */
+data class AxisLabel(val position: Float, val text: String)
 
 /**
  * The rating graph, ready to draw: the points (thinned to at most [RatingCharts.MAX_DRAWN_POINTS])
- * and both axes. The horizontal axis counts puzzles, so the line never bunches up on busy days.
+ * and both axes. The horizontal axis either counts puzzles, so the line never bunches up on busy
+ * days, or runs through time ([GraphAxis]): [position] places a point for either.
  *
- * @property lastPuzzle The right end of the horizontal axis: the number of puzzles in the graph.
+ * @property lastPuzzle The right end of the puzzle axis: the number of puzzles in the graph.
  * @property low The bottom of the vertical axis, a multiple of the tick step.
  * @property high The top of the vertical axis.
  * @property ratingTicks Where the horizontal grid lines and rating labels go, bottom first.
@@ -28,7 +35,47 @@ data class RatingChart(
     val high: Int,
     val ratingTicks: List<Int>,
     val puzzleTicks: List<Int>,
-)
+) {
+    /** When the first puzzle was completed (the left end of the date axis), or null before any. */
+    val firstAtEpochMs: Long? get() = points.firstOrNull()?.atEpochMs
+
+    /** When the last puzzle was completed (the right end of the date axis), or null before any. */
+    val lastAtEpochMs: Long? get() = points.lastOrNull()?.atEpochMs
+
+    /**
+     * Where [point] sits along the bottom, from 0 (left) to 1 (right). With nothing to spread out
+     * (one point, or every puzzle at the same moment) the points sit in the middle.
+     */
+    fun position(point: ChartPoint, axis: GraphAxis): Float = when (axis) {
+        GraphAxis.Puzzles -> if (lastPuzzle == 0) 0.5f else point.puzzles.toFloat() / lastPuzzle
+        GraphAxis.Dates -> timePosition(point.atEpochMs)
+    }
+
+    /** Where the time [atEpochMs] sits along the date axis, from 0 to 1. */
+    fun timePosition(atEpochMs: Long?): Float {
+        val first = firstAtEpochMs
+        val last = lastAtEpochMs
+        if (atEpochMs == null || first == null || last == null || last <= first) return 0.5f
+        return ((atEpochMs - first).toDouble() / (last - first)).toFloat().coerceIn(0f, 1f)
+    }
+
+    /** The puzzle-count labels along the bottom. */
+    fun puzzleLabels(): List<AxisLabel> =
+        puzzleTicks.map { AxisLabel(position(ChartPoint(it, 0.0, null), GraphAxis.Puzzles), it.toString()) }
+
+    /**
+     * The date labels along the bottom: at most [maxLabels] round dates (days, Mondays, first days
+     * of months or years) in [zone], written by [format]. Empty before the first puzzle; one label
+     * in the middle when every puzzle is on the same day.
+     */
+    fun dateLabels(zone: java.time.ZoneId, format: DateLabelFormat, maxLabels: Int): List<AxisLabel> {
+        val first = firstAtEpochMs ?: return emptyList()
+        val last = lastAtEpochMs ?: return emptyList()
+        return DateTicks.of(first, last, zone, maxLabels).map { tick ->
+            AxisLabel(if (tick.middle) 0.5f else timePosition(tick.atEpochMs), format.format(tick))
+        }
+    }
+}
 
 /** Turns the series from `core.stats.ratingGraph` into a [RatingChart]. */
 object RatingCharts {
@@ -40,7 +87,9 @@ object RatingCharts {
     const val MIN_RATING_SPAN = 100
 
     fun of(graph: List<RatingPoint>, maxPoints: Int = MAX_DRAWN_POINTS): RatingChart {
-        val points = graph.mapIndexed { index, point -> ChartPoint(index, point.rating) }
+        // The starting rating has no time: it sits at the first puzzle's.
+        val firstTime = graph.getOrNull(1)?.atEpochMs
+        val points = graph.mapIndexed { index, point -> ChartPoint(index, point.rating, point.atEpochMs ?: firstTime) }
         val lastPuzzle = max(0, points.size - 1)
         val (low, high, step) = ratingAxis(points.minOfOrNull { it.rating }, points.maxOfOrNull { it.rating })
         return RatingChart(

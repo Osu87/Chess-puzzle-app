@@ -64,6 +64,15 @@
     <!-- For example "Highest: 1650" -->
     <string name="stats_highest">Highest: %1$d</string>
     <string name="stats_graph_caption">Your rating after each puzzle; the numbers along the bottom count puzzles. Reviews are left out: they don\'t change it.</string>
+    <string name="stats_graph_caption_dates">Your rating after each puzzle, placed at the time you finished it; the dates along the bottom show when. Reviews are left out: they don\'t change it.</string>
+    <!-- The choice of what runs along the bottom of the rating graph -->
+    <string name="stats_graph_axis_puzzles">Puzzles</string>
+    <string name="stats_graph_axis_dates">Dates</string>
+    <!-- Read out for the graph's bottom axis -->
+    <string name="stats_graph_axis_puzzles_description">Along the bottom: puzzles done</string>
+    <!-- For example "Along the bottom: dates, from 10 Aug to 8 Dec" -->
+    <string name="stats_graph_axis_dates_description">Along the bottom: dates, from %1$s to %2$s</string>
+    <string name="stats_graph_axis_dates_description_none">Along the bottom: dates</string>
     <!-- Read out for the graph, for example "Rating graph over 312 puzzles, from 1500 to 1623" -->
     <plurals name="stats_graph_description">
         <item quantity="one">Rating graph over %1$d puzzle, from %2$d to %3$d</item>
