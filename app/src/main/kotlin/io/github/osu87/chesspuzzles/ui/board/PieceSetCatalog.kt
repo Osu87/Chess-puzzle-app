@@ -22,6 +22,12 @@ data class PieceSetCatalog(val defaultSet: String, val sets: List<PieceSetInfo>)
         /** Where the catalog is, among the app's assets. */
         const val ASSET_PATH = "pieces/index.json"
 
+        /**
+         * The ids of the sets in `index.json`, in its order, known without reading it (the settings
+         * need them at once). A unit test checks that they match the file.
+         */
+        val SHIPPED_IDS: List<String> = listOf("cburnett", "chessnut", "rhosgfx", "fantasy", "celtic")
+
         /** Reads the catalog from the app's assets, off the main thread. */
         suspend fun load(context: Context): PieceSetCatalog = withContext(Dispatchers.IO) {
             parse(context.assets.open(ASSET_PATH).bufferedReader().use { it.readText() })

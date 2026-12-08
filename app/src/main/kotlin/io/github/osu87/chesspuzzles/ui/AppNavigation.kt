@@ -16,7 +16,10 @@ import io.github.osu87.chesspuzzles.BuildConfig
 import io.github.osu87.chesspuzzles.appContainer
 import io.github.osu87.chesspuzzles.data.puzzles.PracticeTag
 import io.github.osu87.chesspuzzles.data.puzzles.TagKind
+import io.github.osu87.chesspuzzles.data.settings.Settings
 import io.github.osu87.chesspuzzles.data.settings.SettingsRepository
+import io.github.osu87.chesspuzzles.ui.about.AboutScreen
+import io.github.osu87.chesspuzzles.ui.about.LicenseScreen
 import io.github.osu87.chesspuzzles.ui.analysis.AnalysisScreen
 import io.github.osu87.chesspuzzles.ui.analysis.AnalysisViewModel
 import io.github.osu87.chesspuzzles.ui.home.HomeScreen
@@ -26,7 +29,9 @@ import io.github.osu87.chesspuzzles.ui.puzzle.PuzzleMode
 import io.github.osu87.chesspuzzles.ui.puzzle.PuzzleScreen
 import io.github.osu87.chesspuzzles.ui.puzzle.PuzzleViewModel
 import io.github.osu87.chesspuzzles.ui.review.ReviewListScreen
+import io.github.osu87.chesspuzzles.ui.feedback.ProvideMoveSounds
 import io.github.osu87.chesspuzzles.ui.settings.SettingsScreen
+import io.github.osu87.chesspuzzles.ui.settings.boardTheme
 import io.github.osu87.chesspuzzles.ui.stats.StatsScreen
 import io.github.osu87.chesspuzzles.ui.stats.StatsViewModel
 import kotlinx.coroutines.flow.combine
@@ -69,6 +74,14 @@ object Routes {
     @Serializable
     data class Analysis(val puzzleId: String)
 
+    /** The app's version, credits and licences. */
+    @Serializable
+    data object About
+
+    /** The full text of the licence in the asset [file] (`licenses/...`). */
+    @Serializable
+    data class License(val file: String)
+
     /** Debug builds only. */
     @Serializable
     data object BoardDemo
@@ -76,163 +89,177 @@ object Routes {
 
 /**
  * The whole app: Home, rated puzzles, the theme and opening list and its puzzles, the review list
- * and its puzzles, the analysis board of a finished puzzle, the statistics, Settings, and in debug
- * builds the board demo. While reviews are switched off
+ * and its puzzles, the analysis board of a finished puzzle, the statistics, Settings with About
+ * and the licence texts, and in debug builds the board demo. While reviews are switched off
  * the review destinations close themselves, so none can be shown.
+ *
+ * @param initialSettings the settings as already read, used until the screens read them themselves
  */
 @Composable
-fun ChessPuzzlesAppUi() {
+fun ChessPuzzlesAppUi(initialSettings: Settings = SettingsRepository.DEFAULTS) {
     val container = LocalContext.current.appContainer
     val navController = rememberNavController()
-    val settings by container.settings.settings.collectAsStateWithLifecycle(SettingsRepository.DEFAULTS)
+    // Starts from the settings already read, so no board shows the default look for a frame first.
+    val settings by container.settings.settings.collectAsStateWithLifecycle(initialSettings)
 
     val openAnalysis: (String) -> Unit = { id -> navController.navigate(Routes.Analysis(id)) { launchSingleTop = true } }
 
-    NavHost(navController = navController, startDestination = Routes.Home) {
-        composable<Routes.Home> {
-            val status by container.puzzleDatabase.status.collectAsStateWithLifecycle()
-            val rating by container.progress.rating.collectAsStateWithLifecycle(initialValue = null)
-            // Null until the real setting is read, so the review button never flashes up while off.
-            val reviewCountFlow = remember {
-                combine(container.settings.settings, container.progress.reviewItems) { current, items ->
-                    if (current.reviewsEnabled) items.size else null
+    // One sound player for every screen, made only while sounds are on.
+    ProvideMoveSounds(enabled = settings.sounds) {
+        NavHost(navController = navController, startDestination = Routes.Home) {
+            composable<Routes.Home> {
+                val status by container.puzzleDatabase.status.collectAsStateWithLifecycle()
+                val rating by container.progress.rating.collectAsStateWithLifecycle(initialValue = null)
+                // Null until the real setting is read, so the review button never flashes up while off.
+                val reviewCountFlow = remember {
+                    combine(container.settings.settings, container.progress.reviewItems) { current, items ->
+                        if (current.reviewsEnabled) items.size else null
+                    }
+                }
+                val reviewCount by reviewCountFlow.collectAsStateWithLifecycle(initialValue = null)
+                HomeScreen(
+                    databaseStatus = status,
+                    rating = rating,
+                    reviewCount = reviewCount,
+                    onPlay = { navController.navigate(Routes.Puzzle) { launchSingleTop = true } },
+                    onPractice = { navController.navigate(Routes.Practice) { launchSingleTop = true } },
+                    onReview = { navController.navigate(Routes.ReviewList) { launchSingleTop = true } },
+                    onStatistics = { navController.navigate(Routes.Statistics) { launchSingleTop = true } },
+                    onSettings = { navController.navigate(Routes.Settings) { launchSingleTop = true } },
+                    onRetry = container.puzzleDatabase::start,
+                )
+            }
+            composable<Routes.Puzzle> {
+                val viewModel = viewModel {
+                    PuzzleViewModel(
+                        supplier = container.puzzleSupplier,
+                        recorder = container.progress,
+                        recordScope = container.appScope,
+                    )
+                }
+                PuzzleScreen(viewModel, settings, onBack = { navController.popBackStack() }, onAnalyse = openAnalysis)
+            }
+            composable<Routes.Practice> {
+                val viewModel = viewModel { PracticeViewModel(container.practiceCatalogue::catalogue) }
+                PracticeScreen(
+                    viewModel = viewModel,
+                    onChoose = { choice ->
+                        navController.navigate(Routes.PracticePuzzles(choice.tag.kind.code, choice.tag.name, choice.name)) {
+                            launchSingleTop = true
+                        }
+                    },
+                )
+            }
+            composable<Routes.PracticePuzzles> { entry ->
+                val route = entry.toRoute<Routes.PracticePuzzles>()
+                val kind = TagKind.of(route.kind)
+                if (kind == null) {
+                    LaunchedEffect(Unit) { navController.popBackStack() }
+                    return@composable
+                }
+                val mode = PuzzleMode.Practice(PracticeTag(kind, route.tag), route.label)
+                val viewModel = viewModel {
+                    PuzzleViewModel(
+                        supplier = container.practiceSupplier(mode.tag),
+                        recorder = container.progress,
+                        recordScope = container.appScope,
+                        origin = mode.origin,
+                        originTag = mode.originTag,
+                    )
+                }
+                PuzzleScreen(viewModel, settings, mode = mode, onBack = { navController.popBackStack() }, onAnalyse = openAnalysis)
+            }
+            composable<Routes.ReviewList> {
+                val reviewsEnabled = rememberReviewsEnabled(container.settings) { navController.popBackStack() }
+                val items by container.progress.reviewItems.collectAsStateWithLifecycle(initialValue = null)
+                if (reviewsEnabled == true) {
+                    ReviewListScreen(
+                        items = items,
+                        onStart = { navController.navigate(Routes.ReviewPuzzles()) { launchSingleTop = true } },
+                        onOpen = { item -> navController.navigate(Routes.ReviewPuzzles(item.puzzleId)) { launchSingleTop = true } },
+                    )
                 }
             }
-            val reviewCount by reviewCountFlow.collectAsStateWithLifecycle(initialValue = null)
-            HomeScreen(
-                databaseStatus = status,
-                rating = rating,
-                reviewCount = reviewCount,
-                onPlay = { navController.navigate(Routes.Puzzle) { launchSingleTop = true } },
-                onPractice = { navController.navigate(Routes.Practice) { launchSingleTop = true } },
-                onReview = { navController.navigate(Routes.ReviewList) { launchSingleTop = true } },
-                onStatistics = { navController.navigate(Routes.Statistics) { launchSingleTop = true } },
-                onSettings = { navController.navigate(Routes.Settings) { launchSingleTop = true } },
-                onRetry = container.puzzleDatabase::start,
-            )
-        }
-        composable<Routes.Puzzle> {
-            val viewModel = viewModel {
-                PuzzleViewModel(
-                    supplier = container.puzzleSupplier,
-                    recorder = container.progress,
-                    recordScope = container.appScope,
+            composable<Routes.ReviewPuzzles> { entry ->
+                val route = entry.toRoute<Routes.ReviewPuzzles>()
+                val reviewsEnabled = rememberReviewsEnabled(container.settings) { navController.popBackStack() }
+                val viewModel = viewModel {
+                    PuzzleViewModel(
+                        supplier = container.reviewSupplier(route.startWith),
+                        recorder = container.progress,
+                        recordScope = container.appScope,
+                        origin = PuzzleMode.Review.origin,
+                    )
+                }
+                if (reviewsEnabled == true) {
+                    PuzzleScreen(
+                        viewModel,
+                        settings,
+                        mode = PuzzleMode.Review,
+                        onBack = { navController.popBackStack() },
+                        onAnalyse = openAnalysis,
+                    )
+                }
+            }
+            composable<Routes.Statistics> {
+                val viewModel = viewModel {
+                    StatsViewModel(
+                        attempts = container.progress.attempts,
+                        savedCounts = container.progress.periodCounts,
+                        rating = container.progress.rating,
+                        refreshCounts = container.progress::refreshCounts,
+                    )
+                }
+                val state by viewModel.state.collectAsStateWithLifecycle()
+                StatsScreen(
+                    state = state,
+                    onPlay = {
+                        navController.navigate(Routes.Puzzle) {
+                            popUpTo(Routes.Home)
+                            launchSingleTop = true
+                        }
+                    },
                 )
             }
-            PuzzleScreen(viewModel, settings, onBack = { navController.popBackStack() }, onAnalyse = openAnalysis)
-        }
-        composable<Routes.Practice> {
-            val viewModel = viewModel { PracticeViewModel(container.practiceCatalogue::catalogue) }
-            PracticeScreen(
-                viewModel = viewModel,
-                onChoose = { choice ->
-                    navController.navigate(Routes.PracticePuzzles(choice.tag.kind.code, choice.tag.name, choice.name)) {
-                        launchSingleTop = true
-                    }
-                },
-            )
-        }
-        composable<Routes.PracticePuzzles> { entry ->
-            val route = entry.toRoute<Routes.PracticePuzzles>()
-            val kind = TagKind.of(route.kind)
-            if (kind == null) {
-                LaunchedEffect(Unit) { navController.popBackStack() }
-                return@composable
+            composable<Routes.Analysis> { entry ->
+                val route = entry.toRoute<Routes.Analysis>()
+                val viewModel = viewModel {
+                    AnalysisViewModel(
+                        loadPuzzle = { container.puzzleDatabase.database().puzzle(route.puzzleId) },
+                        engine = container.newEngine(),
+                    )
+                }
+                AnalysisScreen(viewModel, settings, onBack = { navController.popBackStack() })
             }
-            val mode = PuzzleMode.Practice(PracticeTag(kind, route.tag), route.label)
-            val viewModel = viewModel {
-                PuzzleViewModel(
-                    supplier = container.practiceSupplier(mode.tag),
-                    recorder = container.progress,
-                    recordScope = container.appScope,
-                    origin = mode.origin,
-                    originTag = mode.originTag,
+            composable<Routes.Settings> {
+                SettingsScreen(
+                    settings = settings,
+                    onChange = { change -> container.appScope.launch { container.settings.apply(change) } },
+                    onAbout = { navController.navigate(Routes.About) { launchSingleTop = true } },
+                    onBoardDemo = if (BuildConfig.DEBUG) {
+                        { navController.navigate(Routes.BoardDemo) { launchSingleTop = true } }
+                    } else {
+                        null
+                    },
+                    onSeedHistory = if (BuildConfig.DEBUG) {
+                        container::replaceWithMadeUpHistory
+                    } else {
+                        null
+                    },
                 )
             }
-            PuzzleScreen(viewModel, settings, mode = mode, onBack = { navController.popBackStack() }, onAnalyse = openAnalysis)
-        }
-        composable<Routes.ReviewList> {
-            val reviewsEnabled = rememberReviewsEnabled(container.settings) { navController.popBackStack() }
-            val items by container.progress.reviewItems.collectAsStateWithLifecycle(initialValue = null)
-            if (reviewsEnabled == true) {
-                ReviewListScreen(
-                    items = items,
-                    onStart = { navController.navigate(Routes.ReviewPuzzles()) { launchSingleTop = true } },
-                    onOpen = { item -> navController.navigate(Routes.ReviewPuzzles(item.puzzleId)) { launchSingleTop = true } },
+            composable<Routes.About> {
+                AboutScreen(
+                    versionName = BuildConfig.VERSION_NAME,
+                    onLicense = { file -> navController.navigate(Routes.License(file)) { launchSingleTop = true } },
                 )
             }
-        }
-        composable<Routes.ReviewPuzzles> { entry ->
-            val route = entry.toRoute<Routes.ReviewPuzzles>()
-            val reviewsEnabled = rememberReviewsEnabled(container.settings) { navController.popBackStack() }
-            val viewModel = viewModel {
-                PuzzleViewModel(
-                    supplier = container.reviewSupplier(route.startWith),
-                    recorder = container.progress,
-                    recordScope = container.appScope,
-                    origin = PuzzleMode.Review.origin,
-                )
+            composable<Routes.License> { entry ->
+                LicenseScreen(entry.toRoute<Routes.License>().file)
             }
-            if (reviewsEnabled == true) {
-                PuzzleScreen(
-                    viewModel,
-                    settings,
-                    mode = PuzzleMode.Review,
-                    onBack = { navController.popBackStack() },
-                    onAnalyse = openAnalysis,
-                )
+            if (BuildConfig.DEBUG) {
+                composable<Routes.BoardDemo> { BoardDemoScreen(theme = settings.boardTheme()) }
             }
-        }
-        composable<Routes.Statistics> {
-            val viewModel = viewModel {
-                StatsViewModel(
-                    attempts = container.progress.attempts,
-                    savedCounts = container.progress.periodCounts,
-                    rating = container.progress.rating,
-                    refreshCounts = container.progress::refreshCounts,
-                )
-            }
-            val state by viewModel.state.collectAsStateWithLifecycle()
-            StatsScreen(
-                state = state,
-                onPlay = {
-                    navController.navigate(Routes.Puzzle) {
-                        popUpTo(Routes.Home)
-                        launchSingleTop = true
-                    }
-                },
-            )
-        }
-        composable<Routes.Analysis> { entry ->
-            val route = entry.toRoute<Routes.Analysis>()
-            val viewModel = viewModel {
-                AnalysisViewModel(
-                    loadPuzzle = { container.puzzleDatabase.database().puzzle(route.puzzleId) },
-                    engine = container.newEngine(),
-                )
-            }
-            AnalysisScreen(viewModel, settings, onBack = { navController.popBackStack() })
-        }
-        composable<Routes.Settings> {
-            SettingsScreen(
-                settings = settings,
-                onShowCoordinates = { show -> container.appScope.launch { container.settings.setShowCoordinates(show) } },
-                onAnimatePieces = { animate -> container.appScope.launch { container.settings.setAnimatePieces(animate) } },
-                onReviewsEnabled = { enabled -> container.appScope.launch { container.settings.setReviewsEnabled(enabled) } },
-                onBoardDemo = if (BuildConfig.DEBUG) {
-                    { navController.navigate(Routes.BoardDemo) { launchSingleTop = true } }
-                } else {
-                    null
-                },
-                onSeedHistory = if (BuildConfig.DEBUG) {
-                    container::replaceWithMadeUpHistory
-                } else {
-                    null
-                },
-            )
-        }
-        if (BuildConfig.DEBUG) {
-            composable<Routes.BoardDemo> { BoardDemoScreen() }
         }
     }
 }

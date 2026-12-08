@@ -122,16 +122,22 @@ item in it is done. See [CLAUDE.md](CLAUDE.md) for the puzzle data and technical
 
 ## v0.6.0 Customization and feel
 
-- [ ] Board: about 6–8 preset themes (brown, blue, green, grey, wood textures and so on) (**Decided**)
-- [ ] Pieces: around 5 openly licensed sets used by Lichess (e.g. cburnett, merida, alpha, california, staunty) (**Decided**)
+- [x] Board: about 6–8 preset themes (brown, blue, green, grey, wood textures and so on) (**Decided**)
+  - **Proposed**: seven themes: brown (the default), wood, blue, green, grey, purple and teal. The wood look (maple and walnut planks with grain) is drawn in code, so it needs no image or licence. Each theme has its own highlight and coordinate colours, chosen so the last move, selection, legal moves, hint and check stay easy to see on it (a unit test checks the contrast)
+- [x] Pieces: around 5 openly licensed sets used by Lichess (e.g. cburnett, merida, alpha, california, staunty) (**Decided**)
   - **Owner only**: approve each set's licence before it's included. The AI lists each licence and what it requires (for example credit in an About screen)
   - **Decided** (approved 2026-12-08): cburnett (GPLv2+), chessnut (Apache 2.0), rhosgfx (CC0), fantasy and celtic (both MIT). Left out: alpha, california and staunty are non-commercial only, and merida's GPL could not be traced to its author. The About screen credits each set and carries the GPL, Apache 2.0 and MIT texts
-- [ ] App background and UI: light, dark or follow the phone setting, plus a choice of accent colours, and optionally the Android 12+ wallpaper colours (Material You) (**Decided**)
-- [ ] Move sounds and vibration
+  - Done: all five sets can be picked in Settings, each shown with a white knight and a black queen. Settings > About and licences lists each set's author, licence and credit (Maurizio Monge for fantasy and celtic, with a link to RhosGFX's itch.io page), the puzzle database (CC0), Stockfish 19 (GPL v3 or later, with its source link), the sounds and the libraries, and opens every full licence text. The GPLv3 text (`assets/licenses/GPL-3.0.txt`) is the FSF's, unchanged. The screen states facts only: the app's own licence is still the owner's decision
+- [x] App background and UI: light, dark or follow the phone setting, plus a choice of accent colours, and optionally the Android 12+ wallpaper colours (Material You) (**Decided**)
+  - **Proposed**: follow the phone by default; five accent colours (green, matching the launcher icon and the default, blue, purple, orange, red); wallpaper colours off by default, and the switch is shown only on Android 12 and later
+- [x] Move sounds and vibration
   - **Decided**: openly licensed wooden piece sounds. Sounds and vibration are off by default
   - **Owner only**: approve the sound licence, as for the pieces
   - **Decided** (approved 2026-12-08): "Chess Puzzle Blitz SFX" by el_boss on Freesound (CC0): Piece Placement for moves and Piece Capture for captures. Lichess's standard sounds have no licence, so they are not used
+  - **Proposed**: sounds and vibration each have their own switch. Every move shown on the puzzle and analysis boards sounds (the capture sound for captures, en passant included); a new puzzle, a move taken back and stepping back through the moves are silent. The vibration is Android's haptic feedback, which needs no extra permission and follows the phone's touch-vibration setting
+  - **Owner only**: listen to the sounds and feel the vibration on your phone (the emulator has neither)
 - Done when: every setting is kept after the app restarts, and changing one updates the board straight away
+  - Done: checked by instrumented tests (a fresh repository on the same file, recreating the activity, the puzzle, analysis and preview boards changing at once) and by hand on the emulator after a force-stop
 
 ## v0.7.0 Backups
 

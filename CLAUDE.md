@@ -18,8 +18,22 @@ milestone by milestone, and treat each item's "Done when" line as the test for f
   `ui.puzzle`, `ui.practice` (theme and opening list), `ui.review` (review list), `ui.stats`
   (statistics screen and the Canvas rating graph), `ui.settings`, `data.engine` (runs Stockfish:
   `StockfishEngine` owns the process and drives `core.engine.EngineSession`), `ui.analysis` (the
-  analysis board after a puzzle, `AnalysisMoves` for the puzzle line and the player's side line).
+  analysis board after a puzzle, `AnalysisMoves` for the puzzle line and the player's side line),
+  `ui.feedback` (move and capture sounds with `SoundPool`, and haptic feedback), `ui.about` (the
+  About screen, built from `assets/pieces/index.json` and `assets/sounds/index.json`, and the
+  licence texts in `assets/licenses/`), `ui.theme` (light/dark, accent colours, Material You).
   Read a package's KDoc before changing or reusing it.
+- Every board takes its look from the settings: pass `pieceSet = settings.pieceSet()` and
+  `theme = settings.boardTheme()` (`ui.settings.BoardLook`) to each `ChessBoard`. Board themes are
+  listed in `BoardThemes`; the wood theme's grain is drawn in code (`BoardWood.kt`), with no image
+  files. A theme or piece-set id is saved in DataStore: never rename one. A new piece set needs its
+  owner-approved licence, its folder and `index.json` entry, and its id in
+  `PieceSetCatalog.SHIPPED_IDS` (a unit test checks they match).
+- Settings are read before the first frame (`MainActivity` draws nothing until then), so the app
+  never flashes the wrong colours. Settings changes go through `SettingsRepository.apply`. Only
+  owner-approved assets may ship: the five piece sets and two sounds listed in TODO.md. The vibration
+  is `View.performHapticFeedback` (no `VIBRATE` permission; it follows the phone's touch-feedback
+  setting).
 - The progress database (Room) is at version 2: v0.4.0 added the saved daily, weekly and monthly
   counts (`period_counts`, plus `period_counts_basis` with the time zone they were built for).
   Every write that adds or changes an attempt must go through `ProgressRepository`, which updates

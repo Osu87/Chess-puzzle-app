@@ -9,6 +9,7 @@ import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
 import androidx.test.espresso.Espresso.pressBack
@@ -113,7 +114,7 @@ class PracticeAndReviewTest {
         waitForTag(HomeTestTags.Settings)
         rule.onNodeWithTag(HomeTestTags.Settings).performClick()
         waitForTag(SettingsTestTags.Reviews)
-        rule.onNodeWithTag(SettingsTestTags.Reviews).performClick()
+        rule.onNodeWithTag(SettingsTestTags.Reviews).performScrollTo().performClick()
         rule.waitUntil(10_000) { runBlocking { container.settings.settings.first().reviewsEnabled } }
         pressBack()
 

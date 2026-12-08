@@ -62,7 +62,7 @@ import androidx.compose.ui.zIndex
  * @param showCoordinates whether to write the file letters and rank numbers along the edges
  * @param animate whether pieces slide. If false, every change shows at once
  * @param pieceSet the piece pictures: an [SvgPieceSet], or [GlyphPieceSet] which needs no files
- * @param theme the board's colours
+ * @param theme the board's squares, coordinates and highlights: one of [BoardThemes]
  */
 @Composable
 fun ChessBoard(

@@ -36,6 +36,9 @@ import io.github.osu87.chesspuzzles.R
 import io.github.osu87.chesspuzzles.core.model.PuzzleResult
 import io.github.osu87.chesspuzzles.ui.RatingText
 import io.github.osu87.chesspuzzles.data.settings.Settings
+import io.github.osu87.chesspuzzles.ui.feedback.MoveFeedbackEffect
+import io.github.osu87.chesspuzzles.ui.settings.boardTheme
+import io.github.osu87.chesspuzzles.ui.settings.pieceSet
 import io.github.osu87.chesspuzzles.ui.board.ChessBoard
 import io.github.osu87.chesspuzzles.ui.board.PieceColor
 
@@ -74,6 +77,7 @@ fun PuzzleScreen(
     onAnalyse: ((puzzleId: String) -> Unit)? = null,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    MoveFeedbackEffect(state.position, state.highlights.lastMove, settings.sounds, settings.vibration)
 
     val board: @Composable (Modifier) -> Unit = { boardModifier ->
         // A new puzzle is a new board: its pieces appear rather than slide there.
@@ -89,6 +93,8 @@ fun PuzzleScreen(
                 highlights = state.highlights,
                 showCoordinates = settings.showCoordinates,
                 animate = settings.animatePieces,
+                pieceSet = settings.pieceSet(),
+                theme = settings.boardTheme(),
             )
         }
     }

@@ -4,12 +4,20 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.ui.graphics.Color
 
 /**
- * The board's colours. The highlight colours are painted over the squares, so give them some
- * transparency; the marks for a wrong and a correct move also use theirs, made solid, for the badge
- * in the square's corner. The coordinates are written in the colour of the opposite square.
+ * How a board looks: its squares, the colour of its coordinates and every highlight. The highlight
+ * colours are painted over the squares, so give them some transparency; the marks for a wrong and
+ * a correct move also use theirs, made solid, for the badge in the square's corner. Each theme
+ * picks its own highlights so that they stay easy to see on its squares. [BoardThemes] lists the
+ * themes the player can choose from.
+ *
+ * @property id the name the player's choice is saved under: never change it
+ * @property texture what the squares are painted with: flat colour, or wood drawn in code
+ * @property coordinateOnLight the colour of a letter or number on a light square
+ * @property coordinateOnDark the colour of a letter or number on a dark square
  */
 @Immutable
 data class BoardTheme(
+    val id: String,
     val lightSquare: Color,
     val darkSquare: Color,
     /** Both squares of the last move. */
@@ -25,11 +33,15 @@ data class BoardTheme(
     val hint: Color,
     val wrongMove: Color,
     val correctMove: Color,
+    val coordinateOnLight: Color = darkSquare,
+    val coordinateOnDark: Color = lightSquare,
+    val texture: BoardTexture = BoardTexture.Flat,
 ) {
     companion object {
 
         /** The default: a brown board. */
         val Brown = BoardTheme(
+            id = "brown",
             lightSquare = Color(0xFFF0D9B5),
             darkSquare = Color(0xFFB58863),
             lastMove = Color(0x6E9BC700),
@@ -41,7 +53,135 @@ data class BoardTheme(
             wrongMove = Color(0xB3D32F2F),
             correctMove = Color(0xB34C9A2A),
         )
+
+        /**
+         * Light maple and dark walnut, with grain drawn by the app itself ([BoardTexture.Wood]):
+         * no picture files. [lightSquare] and [darkSquare] are the woods' middle shades.
+         */
+        val Wood = BoardTheme(
+            id = "wood",
+            lightSquare = Color(0xFFE4C391),
+            darkSquare = Color(0xFF9C6638),
+            lastMove = Color(0x709BC700),
+            selected = Color(0x8814551E),
+            destination = Color(0x7814551E),
+            dragTarget = Color(0x40000000),
+            check = Color(0xFFE00000),
+            hint = Color(0xB01E88E5),
+            wrongMove = Color(0xB8D32F2F),
+            correctMove = Color(0xB84C9A2A),
+            coordinateOnLight = Color(0xFF7A4A22),
+            coordinateOnDark = Color(0xFFF3DDB8),
+            texture = BoardTexture.Wood,
+        )
+
+        /** Grey-blue squares. The hint is orange: blue would vanish into them. */
+        val Blue = BoardTheme(
+            id = "blue",
+            lightSquare = Color(0xFFDEE3E6),
+            darkSquare = Color(0xFF8CA2AD),
+            lastMove = Color(0x80CDD26A),
+            selected = Color(0x8014551E),
+            destination = Color(0x7014551E),
+            dragTarget = Color(0x38000000),
+            check = Color(0xFFE00000),
+            hint = Color(0xB3F57C00),
+            wrongMove = Color(0xB3D32F2F),
+            correctMove = Color(0xB34C9A2A),
+        )
+
+        /** Cream and green. Selection and legal moves are dark blue, not green, to stand out. */
+        val Green = BoardTheme(
+            id = "green",
+            lightSquare = Color(0xFFEEEED2),
+            darkSquare = Color(0xFF769656),
+            lastMove = Color(0x80F6F669),
+            selected = Color(0x8C1B3F8B),
+            destination = Color(0x7A1B3F8B),
+            dragTarget = Color(0x38000000),
+            check = Color(0xFFE00000),
+            hint = Color(0xB31E88E5),
+            wrongMove = Color(0xB3D32F2F),
+            correctMove = Color(0xC02E7D32),
+        )
+
+        /** Light and mid grey. */
+        val Grey = BoardTheme(
+            id = "grey",
+            lightSquare = Color(0xFFE0E0E0),
+            darkSquare = Color(0xFFA3A3A3),
+            lastMove = Color(0x809BC700),
+            selected = Color(0x8014551E),
+            destination = Color(0x7014551E),
+            dragTarget = Color(0x38000000),
+            check = Color(0xFFE00000),
+            hint = Color(0xB31E88E5),
+            wrongMove = Color(0xB3D32F2F),
+            correctMove = Color(0xB34C9A2A),
+        )
+
+        /** Lavender and purple. The last move is gold and the hint orange. */
+        val Purple = BoardTheme(
+            id = "purple",
+            lightSquare = Color(0xFFE8E0F0),
+            darkSquare = Color(0xFF9A86B5),
+            lastMove = Color(0x80E8C547),
+            selected = Color(0x8014551E),
+            destination = Color(0x7014551E),
+            dragTarget = Color(0x38000000),
+            check = Color(0xFFE00000),
+            hint = Color(0xB3F57C00),
+            wrongMove = Color(0xB3D32F2F),
+            correctMove = Color(0xB34C9A2A),
+        )
+
+        /** Pale and deep teal. The last move is gold, the selection indigo, the hint orange. */
+        val Teal = BoardTheme(
+            id = "teal",
+            lightSquare = Color(0xFFD6EAE6),
+            darkSquare = Color(0xFF5F9E96),
+            lastMove = Color(0x80F2D04A),
+            selected = Color(0x8C3A2A80),
+            destination = Color(0x7A3A2A80),
+            dragTarget = Color(0x38000000),
+            check = Color(0xFFE00000),
+            hint = Color(0xB3F57C00),
+            wrongMove = Color(0xB3D32F2F),
+            correctMove = Color(0xC02E7D32),
+        )
     }
+}
+
+/** What the squares of a [BoardTheme] are painted with. */
+enum class BoardTexture {
+    /** Plain colour. */
+    Flat,
+
+    /** Wood: each square a plank with its own grain, all drawn in code (see BoardWood.kt). */
+    Wood,
+}
+
+/** The board themes the player can choose from, in the order they are offered. */
+object BoardThemes {
+
+    /** **Proposed** (not confirmed by the owner): seven themes, brown first and the default. */
+    val all: List<BoardTheme> = listOf(
+        BoardTheme.Brown,
+        BoardTheme.Wood,
+        BoardTheme.Blue,
+        BoardTheme.Green,
+        BoardTheme.Grey,
+        BoardTheme.Purple,
+        BoardTheme.Teal,
+    )
+
+    val Default: BoardTheme = BoardTheme.Brown
+
+    /** Every theme's [BoardTheme.id]. */
+    val ids: Set<String> = all.mapTo(LinkedHashSet()) { it.id }
+
+    /** The theme saved as [id], or [Default] if there is none by that name. */
+    fun byId(id: String?): BoardTheme = all.firstOrNull { it.id == id } ?: Default
 }
 
 /**

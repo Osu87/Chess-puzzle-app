@@ -17,6 +17,8 @@ import io.github.osu87.chesspuzzles.data.puzzles.ReviewPuzzleSupplier
 import io.github.osu87.chesspuzzles.data.puzzles.SqlitePuzzleDatabase
 import io.github.osu87.chesspuzzles.data.puzzles.StarterDatabaseInstaller
 import io.github.osu87.chesspuzzles.data.settings.SettingsRepository
+import io.github.osu87.chesspuzzles.ui.board.BoardThemes
+import io.github.osu87.chesspuzzles.ui.board.PieceSetCatalog
 import io.github.osu87.chesspuzzles.ui.practice.PracticeCatalogue
 import io.github.osu87.chesspuzzles.ui.practice.PracticeCatalogueLoader
 import kotlinx.coroutines.CoroutineScope
@@ -40,7 +42,11 @@ class AppContainer(context: Context) {
     /** Lives as long as the process: for work that must not stop when a screen goes away. */
     val appScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
-    val settings = SettingsRepository(app.settingsStore)
+    val settings = SettingsRepository(
+        store = app.settingsStore,
+        boardThemeIds = BoardThemes.ids,
+        pieceSetIds = PieceSetCatalog.SHIPPED_IDS.toSet(),
+    )
 
     /** The starter database, copied out of the assets on the first launch. */
     val puzzleDatabase = PuzzleDatabaseProvider(appScope, Dispatchers.IO) {

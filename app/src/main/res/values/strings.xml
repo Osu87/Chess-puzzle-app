@@ -185,6 +185,52 @@
     <string name="settings_animations">Animate pieces</string>
     <string name="settings_reviews">Review failed puzzles</string>
     <string name="settings_reviews_detail">Puzzles you fail come back for another try. While this is off they are hidden, but still kept.</string>
+    <string name="settings_section_board">Board</string>
+    <string name="settings_section_appearance">Appearance</string>
+    <string name="settings_section_feedback">Sound and vibration</string>
+    <string name="settings_section_puzzles">Puzzles</string>
+    <string name="settings_board_theme">Board theme</string>
+    <string name="settings_pieces">Pieces</string>
+    <string name="settings_mode">Light or dark</string>
+    <string name="settings_mode_system">Follow phone</string>
+    <string name="settings_mode_light">Light</string>
+    <string name="settings_mode_dark">Dark</string>
+    <string name="settings_accent">Accent colour</string>
+    <string name="settings_accent_dynamic">Wallpaper colours are on, so they are used instead.</string>
+    <string name="settings_dynamic_color">Wallpaper colours</string>
+    <string name="settings_dynamic_color_detail">Material You: take the app\'s colours from your wallpaper.</string>
+    <string name="settings_sounds">Move sounds</string>
+    <string name="settings_sounds_detail">A sound for each move, and another for captures. Uses the media volume.</string>
+    <string name="settings_vibration">Vibrate on moves</string>
+    <string name="settings_vibration_detail">A short buzz for each move. Works while touch vibration is on in the phone\'s settings.</string>
+    <string name="settings_about">About and licences</string>
+    <string name="board_theme_brown">Brown</string>
+    <string name="board_theme_wood">Wood</string>
+    <string name="board_theme_blue">Blue</string>
+    <string name="board_theme_green">Green</string>
+    <string name="board_theme_grey">Grey</string>
+    <string name="board_theme_purple">Purple</string>
+    <string name="board_theme_teal">Teal</string>
+    <string name="accent_green">Green</string>
+    <string name="accent_blue">Blue</string>
+    <string name="accent_purple">Purple</string>
+    <string name="accent_orange">Orange</string>
+    <string name="accent_red">Red</string>
+
+    <!-- About -->
+    <!-- For example "Version 0.6.0" -->
+    <string name="about_version">Version %1$s</string>
+    <string name="about_intro">Offline chess puzzles. This is what the app contains and uses, with the credit and licence of each.</string>
+    <string name="about_failed">The credits could not be read.</string>
+    <string name="about_puzzles">Puzzles</string>
+    <string name="about_engine">Chess engine</string>
+    <string name="about_pieces">Piece sets</string>
+    <string name="about_sounds">Sounds</string>
+    <string name="about_libraries">Libraries</string>
+    <string name="about_licenses">Full licence texts</string>
+    <!-- For example "Licence: MIT License" -->
+    <string name="about_license">Licence: %1$s</string>
+    <string name="about_license_missing">This licence text could not be read.</string>
     <string name="settings_board_demo">Board demo (debug builds only)</string>
     <string name="settings_seed_history">Replace progress with a made-up history (debug builds only)</string>
     <string name="settings_seed_history_confirm">This deletes your rating and every puzzle done, and puts a made-up history of a few hundred puzzles in their place.</string>

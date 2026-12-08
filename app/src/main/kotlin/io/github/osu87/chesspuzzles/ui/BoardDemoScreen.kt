@@ -35,6 +35,7 @@ import io.github.osu87.chesspuzzles.R
 import io.github.osu87.chesspuzzles.ui.board.BoardHighlights
 import io.github.osu87.chesspuzzles.ui.board.BoardMove
 import io.github.osu87.chesspuzzles.ui.board.BoardPosition
+import io.github.osu87.chesspuzzles.ui.board.BoardTheme
 import io.github.osu87.chesspuzzles.ui.board.ChessBoard
 import io.github.osu87.chesspuzzles.ui.board.GlyphPieceSet
 import io.github.osu87.chesspuzzles.ui.board.Piece
@@ -55,7 +56,7 @@ import kotlinx.coroutines.launch
  * pieces: the SVG sets shipped with the app, or the phone's own chess symbols.
  */
 @Composable
-fun BoardDemoScreen(modifier: Modifier = Modifier) {
+fun BoardDemoScreen(modifier: Modifier = Modifier, theme: BoardTheme = BoardTheme.Brown) {
     var position by remember { mutableStateOf(BoardPosition.Start) }
     var sideToMove by remember { mutableStateOf(PieceColor.White) }
     var lastMove by remember { mutableStateOf<BoardMove?>(null) }
@@ -145,6 +146,7 @@ fun BoardDemoScreen(modifier: Modifier = Modifier) {
             showCoordinates = coordinates,
             animate = animate,
             pieceSet = pieceSetId?.let { SvgPieceSet(it) } ?: GlyphPieceSet,
+            theme = theme,
         )
     }
 

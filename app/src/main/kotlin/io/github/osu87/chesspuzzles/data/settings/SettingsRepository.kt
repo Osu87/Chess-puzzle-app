@@ -4,10 +4,41 @@ import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.stringPreferencesKey
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 
-/** The player's settings. The defaults are the owner's decisions in TODO.md. */
+/** Light, dark, or whatever the phone is set to. */
+enum class ThemeMode(val key: String) {
+    System("system"),
+    Light("light"),
+    Dark("dark"),
+    ;
+
+    companion object {
+        fun of(key: String?): ThemeMode? = entries.firstOrNull { it.key == key }
+    }
+}
+
+/**
+ * The app's accent colour: buttons, switches, the progress bar. **Proposed**: green (matching the
+ * launcher icon) and four others.
+ */
+enum class AccentColor(val key: String) {
+    Green("green"),
+    Blue("blue"),
+    Purple("purple"),
+    Orange("orange"),
+    Red("red"),
+    ;
+
+    companion object {
+        fun of(key: String?): AccentColor? = entries.firstOrNull { it.key == key }
+    }
+}
+
+/** The player's settings. The defaults are the owner's decisions in TODO.md, or marked **Proposed**. */
 data class Settings(
     /** Letters and numbers along the board's edges. **Decided**: shown by default. */
     val showCoordinates: Boolean = true,
@@ -18,18 +49,72 @@ data class Settings(
      * review puzzle, button, count or list appears; failed puzzles are still recorded.
      */
     val reviewsEnabled: Boolean = true,
-)
+    /** The board theme's id (see `BoardThemes`). **Proposed**: brown by default. */
+    val boardThemeId: String = DEFAULT_BOARD_THEME,
+    /** The piece set's id, a folder under `assets/pieces`. Cburnett by default: `defaultSet` in its index. */
+    val pieceSetId: String = DEFAULT_PIECE_SET,
+    /** **Proposed**: follows the phone by default. */
+    val themeMode: ThemeMode = ThemeMode.System,
+    /** **Proposed**: green by default. */
+    val accent: AccentColor = AccentColor.Green,
+    /**
+     * Material You: the colours come from the phone's wallpaper (Android 12 and later only; ignored
+     * before that). It replaces [accent] while on. **Proposed**: off by default.
+     */
+    val dynamicColor: Boolean = false,
+    /** Move and capture sounds. **Decided**: off by default. */
+    val sounds: Boolean = false,
+    /** A short vibration on each move. **Decided**: off by default. */
+    val vibration: Boolean = false,
+) {
+    companion object {
+        const val DEFAULT_BOARD_THEME = "brown"
+        const val DEFAULT_PIECE_SET = "cburnett"
+    }
+}
 
-/** Keeps [Settings] in DataStore Preferences. A change shows in [settings] at once. */
-class SettingsRepository(private val store: DataStore<Preferences>) {
+/** One change the player makes on the Settings screen. */
+sealed interface SettingChange {
+    data class ShowCoordinates(val on: Boolean) : SettingChange
+    data class AnimatePieces(val on: Boolean) : SettingChange
+    data class ReviewsEnabled(val on: Boolean) : SettingChange
+    data class BoardTheme(val id: String) : SettingChange
+    data class PieceSet(val id: String) : SettingChange
+    data class Mode(val mode: ThemeMode) : SettingChange
+    data class Accent(val accent: AccentColor) : SettingChange
+    data class DynamicColor(val on: Boolean) : SettingChange
+    data class Sounds(val on: Boolean) : SettingChange
+    data class Vibration(val on: Boolean) : SettingChange
+}
+
+/**
+ * Keeps [Settings] in DataStore Preferences. A change shows in [settings] at once. A stored value
+ * that is not one of the known ones (a theme or piece set that a later version dropped, say) reads
+ * as the default.
+ *
+ * @param boardThemeIds the board themes there are (`BoardThemes.ids`)
+ * @param pieceSetIds the piece sets there are (`PieceSetCatalog.SHIPPED_IDS`)
+ */
+class SettingsRepository(
+    private val store: DataStore<Preferences>,
+    private val boardThemeIds: Set<String>,
+    private val pieceSetIds: Set<String>,
+) {
 
     val settings: Flow<Settings> = store.data.map { prefs ->
         Settings(
             showCoordinates = prefs[SHOW_COORDINATES] ?: DEFAULTS.showCoordinates,
             animatePieces = prefs[ANIMATE_PIECES] ?: DEFAULTS.animatePieces,
             reviewsEnabled = prefs[REVIEWS_ENABLED] ?: DEFAULTS.reviewsEnabled,
+            boardThemeId = prefs[BOARD_THEME]?.takeIf { it in boardThemeIds } ?: DEFAULTS.boardThemeId,
+            pieceSetId = prefs[PIECE_SET]?.takeIf { it in pieceSetIds } ?: DEFAULTS.pieceSetId,
+            themeMode = ThemeMode.of(prefs[THEME_MODE]) ?: DEFAULTS.themeMode,
+            accent = AccentColor.of(prefs[ACCENT]) ?: DEFAULTS.accent,
+            dynamicColor = prefs[DYNAMIC_COLOR] ?: DEFAULTS.dynamicColor,
+            sounds = prefs[SOUNDS] ?: DEFAULTS.sounds,
+            vibration = prefs[VIBRATION] ?: DEFAULTS.vibration,
         )
-    }
+    }.distinctUntilChanged()
 
     suspend fun setShowCoordinates(show: Boolean) {
         store.edit { it[SHOW_COORDINATES] = show }
@@ -43,10 +128,68 @@ class SettingsRepository(private val store: DataStore<Preferences>) {
         store.edit { it[REVIEWS_ENABLED] = enabled }
     }
 
+    /** Ignored unless [id] is one of the known board themes. */
+    suspend fun setBoardTheme(id: String) {
+        if (id in boardThemeIds) store.edit { it[BOARD_THEME] = id }
+    }
+
+    /** Ignored unless [id] is one of the known piece sets. */
+    suspend fun setPieceSet(id: String) {
+        if (id in pieceSetIds) store.edit { it[PIECE_SET] = id }
+    }
+
+    suspend fun setThemeMode(mode: ThemeMode) {
+        store.edit { it[THEME_MODE] = mode.key }
+    }
+
+    suspend fun setAccent(accent: AccentColor) {
+        store.edit { it[ACCENT] = accent.key }
+    }
+
+    suspend fun setDynamicColor(on: Boolean) {
+        store.edit { it[DYNAMIC_COLOR] = on }
+    }
+
+    suspend fun setSounds(on: Boolean) {
+        store.edit { it[SOUNDS] = on }
+    }
+
+    suspend fun setVibration(on: Boolean) {
+        store.edit { it[VIBRATION] = on }
+    }
+
+    /** Saves [change]. */
+    suspend fun apply(change: SettingChange) {
+        when (change) {
+            is SettingChange.ShowCoordinates -> setShowCoordinates(change.on)
+            is SettingChange.AnimatePieces -> setAnimatePieces(change.on)
+            is SettingChange.ReviewsEnabled -> setReviewsEnabled(change.on)
+            is SettingChange.BoardTheme -> setBoardTheme(change.id)
+            is SettingChange.PieceSet -> setPieceSet(change.id)
+            is SettingChange.Mode -> setThemeMode(change.mode)
+            is SettingChange.Accent -> setAccent(change.accent)
+            is SettingChange.DynamicColor -> setDynamicColor(change.on)
+            is SettingChange.Sounds -> setSounds(change.on)
+            is SettingChange.Vibration -> setVibration(change.on)
+        }
+    }
+
+    /** Forgets every setting, so that all read as their defaults. */
+    suspend fun resetAll() {
+        store.edit { it.clear() }
+    }
+
     companion object {
         val DEFAULTS = Settings()
         private val SHOW_COORDINATES = booleanPreferencesKey("show_coordinates")
         private val ANIMATE_PIECES = booleanPreferencesKey("animate_pieces")
         private val REVIEWS_ENABLED = booleanPreferencesKey("reviews_enabled")
+        internal val BOARD_THEME = stringPreferencesKey("board_theme")
+        internal val PIECE_SET = stringPreferencesKey("piece_set")
+        internal val THEME_MODE = stringPreferencesKey("theme_mode")
+        internal val ACCENT = stringPreferencesKey("accent")
+        private val DYNAMIC_COLOR = booleanPreferencesKey("dynamic_color")
+        private val SOUNDS = booleanPreferencesKey("sounds")
+        private val VIBRATION = booleanPreferencesKey("vibration")
     }
 }

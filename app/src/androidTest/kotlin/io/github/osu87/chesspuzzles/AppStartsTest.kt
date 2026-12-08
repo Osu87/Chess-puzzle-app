@@ -8,6 +8,7 @@ import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import io.github.osu87.chesspuzzles.ui.home.HomeTestTags
 import io.github.osu87.chesspuzzles.ui.puzzle.PuzzleTestTags
 import io.github.osu87.chesspuzzles.ui.settings.SettingsTestTags
@@ -58,7 +59,8 @@ class AppStartsTest {
         composeRule.onNodeWithTag(SettingsTestTags.Coordinates).assertIsDisplayed()
         composeRule.onNodeWithTag(SettingsTestTags.Animations).assertIsDisplayed()
         // A debug build, so the board demo is there.
-        composeRule.onNodeWithTag(SettingsTestTags.BoardDemo).assertIsDisplayed()
+        composeRule.onNodeWithTag(SettingsTestTags.BoardDemo).performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithTag(SettingsTestTags.About).performScrollTo().assertIsDisplayed()
     }
 
     @Test

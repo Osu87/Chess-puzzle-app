@@ -77,16 +77,12 @@ internal fun BoardLayer(
                 } else {
                     null
                 }
+                val squares = BoardSquaresPainter(theme, side)
                 onDrawBehind {
                     val bottomSide = state.bottomSide
                     fun rectOf(square: Square) = cellRect(square.column(bottomSide), square.row(bottomSide), side)
 
-                    drawRect(theme.lightSquare)
-                    for (row in 0..7) {
-                        for (column in 0..7) {
-                            if (isDarkCell(column, row)) fill(cellRect(column, row, side), theme.darkSquare)
-                        }
-                    }
+                    with(squares) { draw() }
 
                     val marked = setOfNotNull(highlights.wrongMove, highlights.correctMove)
                     highlights.lastMove?.let { move ->
@@ -278,7 +274,7 @@ private fun DrawScope.drawCheck(rect: Rect, color: Color) {
 /** Rank numbers in the top-left corner of the left column, file letters in the bottom-right corner of the bottom row. */
 private fun DrawScope.drawCoordinates(labels: CoordinateLabels, bottomSide: PieceColor, side: Float, theme: BoardTheme) {
     val margin = side / 8f * 0.045f
-    fun colorOn(column: Int, row: Int) = if (isDarkCell(column, row)) theme.lightSquare else theme.darkSquare
+    fun colorOn(column: Int, row: Int) = if (isDarkCell(column, row)) theme.coordinateOnDark else theme.coordinateOnLight
     for (row in 0..7) {
         val label = labels.ranks[squareAt(0, row, bottomSide).rank]
         drawText(label, colorOn(0, row), Offset(margin, cellEdge(row, side)))

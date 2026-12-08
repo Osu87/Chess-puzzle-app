@@ -57,6 +57,9 @@ import io.github.osu87.chesspuzzles.core.chess.Color as ChessColor
 import io.github.osu87.chesspuzzles.core.engine.Evaluation
 import io.github.osu87.chesspuzzles.data.engine.EngineState
 import io.github.osu87.chesspuzzles.data.settings.Settings
+import io.github.osu87.chesspuzzles.ui.feedback.MoveFeedbackEffect
+import io.github.osu87.chesspuzzles.ui.settings.boardTheme
+import io.github.osu87.chesspuzzles.ui.settings.pieceSet
 import io.github.osu87.chesspuzzles.ui.board.ChessBoard
 import io.github.osu87.chesspuzzles.ui.board.PieceColor
 
@@ -102,6 +105,7 @@ fun AnalysisScreen(
         onStopOrDispose { viewModel.onScreenStopped() }
     }
     val state by viewModel.state.collectAsStateWithLifecycle()
+    MoveFeedbackEffect(state.position, state.highlights.lastMove, settings.sounds, settings.vibration)
 
     Scaffold(modifier = modifier.fillMaxSize()) { innerPadding ->
         Box(Modifier.fillMaxSize().padding(innerPadding)) {
@@ -186,6 +190,8 @@ private fun BoardWithBar(state: AnalysisUiState, viewModel: AnalysisViewModel, s
                 highlights = state.highlights,
                 showCoordinates = settings.showCoordinates,
                 animate = settings.animatePieces,
+                pieceSet = settings.pieceSet(),
+                theme = settings.boardTheme(),
             )
         }
     }
