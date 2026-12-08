@@ -5,6 +5,8 @@ import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 plugins {
     `java-library`
     alias(libs.plugins.kotlin.jvm)
+    // JSON for the progress export (core.backup) and the pack index (core.packs).
+    alias(libs.plugins.kotlin.serialization)
 }
 
 java {
@@ -25,6 +27,8 @@ kotlin {
 dependencies {
     // Chess rules: legal moves, check, mate, promotion. Exposed to :app.
     api(libs.chesslib)
+    // Pure Kotlin, built for Java 8, so it runs on Android 8.0. Only used inside :core.
+    implementation(libs.kotlinx.serialization.json)
 
     testImplementation(libs.kotlin.test.junit5)
     testImplementation(platform(libs.junit5.bom))

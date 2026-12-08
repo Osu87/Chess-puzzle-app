@@ -1,0 +1,32 @@
+{
+  "format": "chess-puzzles-packs",
+  "formatVersion": 1,
+  "packs": [
+    {
+      "id": "more-1",
+      "name": "More puzzles 1",
+      "description": "Up to 8,000 more puzzles in each of the 25 rating bands, the next most popular after the starter set (ranks 8,001-16,000).",
+      "puzzleCount": 200000,
+      "minRating": 399,
+      "maxRating": 3313,
+      "schemaVersion": 1,
+      "file": "more-1.sqlite.gz",
+      "compressedSize": 19630972,
+      "uncompressedSize": 53858304,
+      "sha256": "2539441cf8555f0c68c79378cce9c6f5e14553cc2f986c5321dc9c973945d336"
+    },
+    {
+      "id": "more-2",
+      "name": "More puzzles 2",
+      "description": "Up to 8,000 more puzzles in each of the 25 rating bands, the next most popular after the starter set (ranks 16,001-24,000).",
+      "puzzleCount": 196576,
+      "minRating": 399,
+      "maxRating": 3225,
+      "schemaVersion": 1,
+      "file": "more-2.sqlite.gz",
+      "compressedSize": 19302225,
+      "uncompressedSize": 53108736,
+      "sha256": "9b8b94405436ccce31b99d8f195aa0145d6c819cd4d524fcc648b9b97c06edea"
+    }
+  ]
+}

@@ -1,0 +1,118 @@
+{
+    "format": "chess-puzzles-export",
+    "formatVersion": 1,
+    "exportedAt": "2026-12-08T09:15:30.250Z",
+    "appVersion": "0.7.0",
+    "playerRating": {
+        "rating": 1534.8721603315632,
+        "deviation": 87.25,
+        "volatility": 0.059997
+    },
+    "settings": {
+        "boardCoordinates": "true",
+        "pieceAnimations": "true"
+    },
+    "attempts": [
+        {
+            "puzzleId": "00sHx",
+            "completedAt": "2026-12-01T18:02:11.034Z",
+            "result": "win",
+            "tries": 1,
+            "hintUsed": false,
+            "solutionShown": false,
+            "origin": "rated",
+            "originTag": null,
+            "puzzleRating": 1480,
+            "puzzleRatingDeviation": 76,
+            "themes": [
+                "advantage",
+                "fork",
+                "middlegame",
+                "short"
+            ],
+            "openingTags": [
+                "Sicilian_Defense",
+                "Sicilian_Defense_Najdorf_Variation"
+            ],
+            "ratingAfter": {
+                "rating": 1612.4,
+                "deviation": 312.5,
+                "volatility": 0.06
+            }
+        },
+        {
+            "puzzleId": "01AbC",
+            "completedAt": "2026-12-01T18:04:00.000Z",
+            "result": "draw",
+            "tries": 1,
+            "hintUsed": true,
+            "solutionShown": false,
+            "origin": "theme",
+            "originTag": "pin",
+            "puzzleRating": 1650,
+            "puzzleRatingDeviation": 80,
+            "themes": [
+                "pin",
+                "endgame"
+            ],
+            "openingTags": [],
+            "ratingAfter": {
+                "rating": 1608.0,
+                "deviation": 280.0,
+                "volatility": 0.059999
+            }
+        },
+        {
+            "puzzleId": "0zZ9q",
+            "completedAt": "2026-12-02T07:30:59.999Z",
+            "result": "loss",
+            "tries": 3,
+            "hintUsed": true,
+            "solutionShown": true,
+            "origin": "theme",
+            "originTag": "Kings_Gambit",
+            "puzzleRating": 1720,
+            "puzzleRatingDeviation": 90,
+            "themes": [
+                "crushing",
+                "opening"
+            ],
+            "openingTags": [
+                "Kings_Gambit",
+                "Kings_Gambit_Accepted"
+            ],
+            "ratingAfter": {
+                "rating": 1534.8721603315632,
+                "deviation": 87.25,
+                "volatility": 0.059997
+            }
+        },
+        {
+            "puzzleId": "00sHx",
+            "completedAt": "2026-12-03T21:00:00.001Z",
+            "result": "win",
+            "tries": 1,
+            "hintUsed": false,
+            "solutionShown": false,
+            "origin": "review",
+            "originTag": null,
+            "puzzleRating": 1480,
+            "puzzleRatingDeviation": 76,
+            "themes": [
+                "advantage",
+                "fork",
+                "middlegame",
+                "short"
+            ],
+            "openingTags": [
+                "Sicilian_Defense",
+                "Sicilian_Defense_Najdorf_Variation"
+            ],
+            "ratingAfter": {
+                "rating": 1534.8721603315632,
+                "deviation": 87.25,
+                "volatility": 0.059997
+            }
+        }
+    ]
+}
