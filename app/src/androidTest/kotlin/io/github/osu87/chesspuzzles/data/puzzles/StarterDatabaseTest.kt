@@ -5,6 +5,8 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.osu87.chesspuzzles.appContainer
 import io.github.osu87.chesspuzzles.core.puzzle.PuzzleSession
+import io.github.osu87.chesspuzzles.core.rating.PlayerRating
+import io.github.osu87.chesspuzzles.data.progress.PlayerProgress
 import java.io.File
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
@@ -130,11 +132,14 @@ class StarterDatabaseTest {
     }
 
     @Test
-    fun theSupplierGivesPlayablePuzzlesRatedFourteenToSixteenHundred() = runBlocking<Unit> {
-        val seen = HashSet<String>()
-        val supplier = RangePuzzleSupplier({ db }, seen = seen)
+    fun theSupplierGivesPlayablePuzzlesNearTheRating() = runBlocking<Unit> {
+        val progress = object : PlayerProgress {
+            override suspend fun currentRating() = PlayerRating(1850.0, 80.0, 0.06)
+            override suspend fun seenPuzzleIds() = emptySet<String>()
+        }
+        val supplier = RatedPuzzleSupplier({ db }, progress)
         val puzzles = List(30) { supplier.next()!! }
         assertEquals(30, puzzles.map { it.id }.toSet().size)
-        assertTrue(puzzles.all { it.rating in 1400..1600 })
+        assertTrue(puzzles.all { it.rating in 1750..1950 })
     }
 }

@@ -7,6 +7,8 @@
     <string name="home_preparing">Preparing puzzles…</string>
     <string name="home_prepare_failed">The puzzles could not be prepared.</string>
     <string name="home_retry">Try again</string>
+    <string name="home_rating_label">Your rating</string>
+    <string name="home_rating_provisional">Provisional: it settles after a few more puzzles.</string>
 
     <!-- Puzzle -->
     <string name="side_white">White</string>
@@ -17,6 +19,16 @@
     <string name="puzzle_correct">Correct! Keep going.</string>
     <string name="puzzle_wrong">That\'s not the move. Try again.</string>
     <string name="puzzle_solved">Solved!</string>
+    <string name="puzzle_hint">Hint: move the highlighted piece.</string>
+    <string name="puzzle_showing_solution">Showing the solution…</string>
+    <string name="puzzle_solution_shown">That was the solution.</string>
+    <string name="puzzle_result_win">Win</string>
+    <string name="puzzle_result_draw">Draw (hint used)</string>
+    <string name="puzzle_result_loss">Loss</string>
+    <!-- For example "Win +8 · Your rating: 1508" -->
+    <string name="puzzle_rating_change">%1$s %2$s · Your rating: %3$s</string>
+    <string name="puzzle_hint_button">Hint</string>
+    <string name="puzzle_solution_button">Show solution</string>
     <string name="puzzle_rating">Puzzle rating: %1$d</string>
     <string name="puzzle_none_left">You have seen every puzzle.</string>
     <string name="puzzle_failed">The puzzle could not be loaded.</string>

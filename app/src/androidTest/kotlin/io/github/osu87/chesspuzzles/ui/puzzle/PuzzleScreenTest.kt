@@ -4,6 +4,9 @@ import androidx.annotation.StringRes
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
@@ -12,6 +15,9 @@ import androidx.compose.ui.geometry.lerp
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.osu87.chesspuzzles.R
+import io.github.osu87.chesspuzzles.core.model.PuzzleResult
+import io.github.osu87.chesspuzzles.core.rating.PlayerRating
+import io.github.osu87.chesspuzzles.ui.RatingText
 import io.github.osu87.chesspuzzles.core.model.Puzzle
 import io.github.osu87.chesspuzzles.data.puzzles.PuzzleSupplier
 import io.github.osu87.chesspuzzles.data.settings.Settings
@@ -34,10 +40,12 @@ class PuzzleScreenTest {
     private fun string(@StringRes id: Int, vararg args: Any): String =
         ApplicationProvider.getApplicationContext<android.content.Context>().getString(id, *args)
 
+    private val recorder = FakeRecorder()
+
     private fun show(vararg puzzles: Puzzle, settings: Settings = Settings()): PuzzleViewModel {
         val queue = ArrayDeque(puzzles.toList())
         lateinit var vm: PuzzleViewModel
-        rule.runOnUiThread { vm = PuzzleViewModel(PuzzleSupplier { queue.removeFirstOrNull() }) }
+        rule.runOnUiThread { vm = PuzzleViewModel(PuzzleSupplier { queue.removeFirstOrNull() }, recorder) }
         rule.setContent { ChessPuzzlesTheme { PuzzleScreen(vm, settings) } }
         return vm
     }
@@ -181,5 +189,71 @@ class PuzzleScreenTest {
         rule.waitUntil(5_000) { describe("h5") == "h5, black pawn" }
         tap("b7", "g7")
         waitForStatus(string(R.string.puzzle_solved))
+    }
+
+    private fun text(tag: String): String =
+        rule.onNodeWithTag(tag).fetchSemanticsNode().config.getOrNull(SemanticsProperties.Text)!!.joinToString { it.text }
+
+    @Test
+    fun aSolveShowsTheRatingChangeAndTheNewRating() {
+        show(AppTestPuzzles.MATE_IN_TWO)
+        waitForStatus(string(R.string.puzzle_your_turn, white))
+        tap("h1", "h5")
+        rule.onNodeWithTag(PuzzleTestTags.RatingChange).assertDoesNotExist()
+        rule.waitUntil(5_000) { describe("h5") == "h5, black pawn" }
+        tap("b7", "g7")
+        waitForStatus(string(R.string.puzzle_solved))
+        rule.waitUntil(5_000) { rule.onAllNodesWithTag(PuzzleTestTags.RatingChange).fetchSemanticsNodes().isNotEmpty() }
+        val after = recorder.rating
+        val expected = string(
+            R.string.puzzle_rating_change,
+            string(R.string.puzzle_result_win),
+            RatingText.change(PlayerRating.NEW_PLAYER, after),
+            RatingText.of(after),
+        )
+        assertEquals(expected, text(PuzzleTestTags.RatingChange))
+        assert(expected.contains("+")) { expected }
+        // Over: only the next puzzle is left.
+        rule.onNodeWithTag(PuzzleTestTags.Hint).assertDoesNotExist()
+        rule.onNodeWithTag(PuzzleTestTags.Solution).assertDoesNotExist()
+    }
+
+    @Test
+    fun theHintButtonHighlightsThePieceToMove() {
+        val vm = show(AppTestPuzzles.MATE_IN_TWO)
+        waitForStatus(string(R.string.puzzle_your_turn, white))
+        rule.onNodeWithTag(PuzzleTestTags.Hint).assertIsEnabled().performClick()
+        waitForStatus(string(R.string.puzzle_hint))
+        assertEquals(Square("h1"), vm.state.value.highlights.hint)
+        rule.onNodeWithTag(PuzzleTestTags.Hint).assertIsNotEnabled()
+
+        tap("h1", "h5")
+        rule.waitUntil(5_000) { describe("h5") == "h5, black pawn" }
+        tap("b7", "g7")
+        waitForStatus(string(R.string.puzzle_solved))
+        rule.waitUntil(5_000) { recorder.attempts.isNotEmpty() }
+        assertEquals(PuzzleResult.DRAW, recorder.attempts.single().result)
+    }
+
+    @Test
+    fun showSolutionPlaysTheMovesThenOnlyNextIsLeft() {
+        show(AppTestPuzzles.MATE_IN_TWO)
+        waitForStatus(string(R.string.puzzle_your_turn, white))
+        rule.onNodeWithTag(PuzzleTestTags.Solution).performClick()
+        waitForStatus(string(R.string.puzzle_showing_solution))
+        rule.onNodeWithTag(PuzzleTestTags.Hint).assertIsNotEnabled()
+
+        // One move at a time: the rook, then the pawn takes it, then the queen mates.
+        rule.waitUntil(5_000) { describe("h5") == "h5, white rook" }
+        assertEquals("b7, white queen", describe("b7"))
+        rule.waitUntil(5_000) { describe("h5") == "h5, black pawn" }
+        assertEquals("b7, white queen", describe("b7"))
+        rule.waitUntil(5_000) { describe("g7") == "g7, white queen" }
+        waitForStatus(string(R.string.puzzle_solution_shown))
+        rule.onNodeWithTag(PuzzleTestTags.Hint).assertDoesNotExist()
+        rule.onNodeWithTag(PuzzleTestTags.Solution).assertDoesNotExist()
+        rule.onNodeWithTag(PuzzleTestTags.Next).assertIsEnabled()
+        assertEquals(PuzzleResult.LOSS, recorder.attempts.single().result)
+        assert(text(PuzzleTestTags.RatingChange).startsWith(string(R.string.puzzle_result_loss)))
     }
 }

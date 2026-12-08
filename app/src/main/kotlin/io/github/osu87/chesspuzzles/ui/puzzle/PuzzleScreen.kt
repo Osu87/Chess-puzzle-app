@@ -32,6 +32,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.osu87.chesspuzzles.R
+import io.github.osu87.chesspuzzles.core.model.PuzzleResult
+import io.github.osu87.chesspuzzles.ui.RatingText
 import io.github.osu87.chesspuzzles.data.settings.Settings
 import io.github.osu87.chesspuzzles.ui.board.ChessBoard
 import io.github.osu87.chesspuzzles.ui.board.PieceColor
@@ -40,6 +42,9 @@ import io.github.osu87.chesspuzzles.ui.board.PieceColor
 object PuzzleTestTags {
     const val Status = "puzzle-status"
     const val Rating = "puzzle-rating"
+    const val RatingChange = "puzzle-rating-change"
+    const val Hint = "puzzle-hint"
+    const val Solution = "puzzle-solution"
     const val Flip = "puzzle-flip"
     const val Next = "puzzle-next"
 }
@@ -69,7 +74,20 @@ fun PuzzleScreen(viewModel: PuzzleViewModel, settings: Settings, modifier: Modif
 
     val controls: @Composable ColumnScope.() -> Unit = {
         StatusText(state)
-        // v0.2.0 puts the hint and show-solution buttons in this row.
+        if (!state.isOver) {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                OutlinedButton(
+                    onClick = viewModel::hint,
+                    enabled = state.canHint,
+                    modifier = Modifier.weight(1f).testTag(PuzzleTestTags.Hint),
+                ) { Text(stringResource(R.string.puzzle_hint_button)) }
+                OutlinedButton(
+                    onClick = viewModel::showSolution,
+                    enabled = state.canShowSolution,
+                    modifier = Modifier.weight(1f).testTag(PuzzleTestTags.Solution),
+                ) { Text(stringResource(R.string.puzzle_solution_button)) }
+            }
+        }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
             OutlinedButton(
                 onClick = viewModel::flip,
@@ -78,7 +96,7 @@ fun PuzzleScreen(viewModel: PuzzleViewModel, settings: Settings, modifier: Modif
             val next: @Composable () -> Unit = { Text(stringResource(R.string.puzzle_next)) }
             val nextModifier = Modifier.weight(1f).testTag(PuzzleTestTags.Next)
             val canLoad = state.status != PuzzleStatus.LOADING && state.status != PuzzleStatus.NO_PUZZLES
-            if (state.status == PuzzleStatus.SOLVED) {
+            if (state.isOver) {
                 Button(onClick = viewModel::nextPuzzle, modifier = nextModifier, content = { next() })
             } else {
                 OutlinedButton(onClick = viewModel::nextPuzzle, enabled = canLoad, modifier = nextModifier, content = { next() })
@@ -123,11 +141,14 @@ private fun StatusText(state: PuzzleUiState) {
         PuzzleStatus.CORRECT -> stringResource(R.string.puzzle_correct)
         PuzzleStatus.WRONG -> stringResource(R.string.puzzle_wrong)
         PuzzleStatus.SOLVED -> stringResource(R.string.puzzle_solved)
+        PuzzleStatus.HINT -> stringResource(R.string.puzzle_hint)
+        PuzzleStatus.SHOWING_SOLUTION -> stringResource(R.string.puzzle_showing_solution)
+        PuzzleStatus.SOLUTION_SHOWN -> stringResource(R.string.puzzle_solution_shown)
         PuzzleStatus.NO_PUZZLES -> stringResource(R.string.puzzle_none_left)
         PuzzleStatus.FAILED -> stringResource(R.string.puzzle_failed)
     }
     val color = when (state.status) {
-        PuzzleStatus.WRONG, PuzzleStatus.FAILED -> MaterialTheme.colorScheme.error
+        PuzzleStatus.WRONG, PuzzleStatus.FAILED, PuzzleStatus.SOLUTION_SHOWN -> MaterialTheme.colorScheme.error
         PuzzleStatus.CORRECT, PuzzleStatus.SOLVED -> MaterialTheme.colorScheme.primary
         else -> MaterialTheme.colorScheme.onSurface
     }
@@ -141,6 +162,28 @@ private fun StatusText(state: PuzzleUiState) {
                 .testTag(PuzzleTestTags.Status)
                 .semantics { liveRegion = LiveRegionMode.Polite },
         )
+        val change = state.ratingChange
+        val result = state.result
+        if (change != null && result != null) {
+            val resultText = stringResource(
+                when (result) {
+                    PuzzleResult.WIN -> R.string.puzzle_result_win
+                    PuzzleResult.DRAW -> R.string.puzzle_result_draw
+                    PuzzleResult.LOSS -> R.string.puzzle_result_loss
+                },
+            )
+            Text(
+                text = stringResource(
+                    R.string.puzzle_rating_change,
+                    resultText,
+                    RatingText.change(change.before, change.after),
+                    RatingText.of(change.after),
+                ),
+                style = MaterialTheme.typography.bodyLarge,
+                fontWeight = FontWeight.Medium,
+                modifier = Modifier.testTag(PuzzleTestTags.RatingChange),
+            )
+        }
         val rating = state.puzzleRating
         if (rating != null) {
             Text(

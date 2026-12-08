@@ -47,22 +47,22 @@ item in it is done. See [CLAUDE.md](CLAUDE.md) for the puzzle data and technical
 
 ## v0.2.0 Rating system
 
-- [ ] Rating system
+- [x] Rating system
   - **Decided**: Glicko-2, like Lichess, so it matches the puzzle ratings in the database
   - **Decided**: a new player starts at 1500
   - **Decided**: new player's rating deviation 350, volatility 0.06, τ 0.5 (the standard Glicko-2 values), and the deviation never goes below 50. Update the rating after every puzzle. The puzzle's own rating and deviation from the database are used as the opponent's, and puzzle ratings never change
   - Done when: unit tests reproduce the worked example in Glickman's Glicko-2 paper, and a win, a draw and a loss each move the rating the right way
-- [ ] Result of each puzzle
+- [x] Result of each puzzle
   - **Decided**: only the first try counts. A wrong move is a loss for rating; the player can keep trying to finish the puzzle, but that doesn't change the rating again
   - **Decided**: solving with a hint counts as a draw (Glicko-2 result 0.5). "Show solution" counts as a loss
   - **Decided**: the worst thing that happened on the first try decides: a wrong move or "show solution" is a loss, otherwise a hint is a draw, otherwise it's a win
-- [ ] Hint button and "show solution"
+- [x] Hint button and "show solution"
   - **Decided**: the hint highlights the piece to move
   - Done when: "show solution" plays the remaining moves one by one on the board
-- [ ] Pick the next puzzle using the player's rating
+- [x] Pick the next puzzle using the player's rating
   - **Decided**: a random puzzle the player hasn't seen, rated within 100 of the player's rating; if none is left, widen by 100 at a time
   - Done when: a unit test shows no puzzle is ever repeated, and picked puzzles stay near the rating
-- [ ] Store completed puzzles
+- [x] Store completed puzzles
   - Number of tries each puzzle took. **Decided**: a wrong move is taken back and the player continues from that position; tries = wrong moves + 1
   - Player's rating after each puzzle (for the rating graph)
   - Date and time each puzzle was completed

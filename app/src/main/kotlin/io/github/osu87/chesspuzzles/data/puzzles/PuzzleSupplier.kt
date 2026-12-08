@@ -3,6 +3,7 @@ package io.github.osu87.chesspuzzles.data.puzzles
 import io.github.osu87.chesspuzzles.core.model.Puzzle
 import io.github.osu87.chesspuzzles.core.picker.PuzzlePicker
 import io.github.osu87.chesspuzzles.core.puzzle.PuzzleSession
+import io.github.osu87.chesspuzzles.data.progress.PlayerProgress
 import kotlin.random.Random
 
 /** Hands the puzzle screen its next puzzle. */
@@ -13,33 +14,33 @@ fun interface PuzzleSupplier {
 }
 
 /**
- * Random puzzles rated in [ratings] (widening only once all of them have been seen), none of them
- * twice while [seen] lives. Until the rating system exists (v0.2.0) this is how puzzles are picked,
- * with [STARTER_RANGE] and a [seen] set that lasts for the app run.
+ * Random unseen puzzles near the player's rating ([PuzzlePicker.pickNear]): within 100 points,
+ * widening by 100 at a time once those are used up.
+ *
+ * Seen means: every puzzle with an attempt in the progress database, so nothing repeats across app
+ * restarts, plus every puzzle handed out by this supplier ([shownThisRun]), so a puzzle skipped
+ * before its result was known doesn't come back in the same app run either.
  *
  * A puzzle that cannot be played (it should never happen: every starter puzzle is checked) is
  * skipped.
  */
-class RangePuzzleSupplier(
+class RatedPuzzleSupplier(
     private val database: suspend () -> PuzzleDatabase,
-    private val ratings: IntRange = STARTER_RANGE,
-    private val seen: MutableSet<String>,
+    private val progress: PlayerProgress,
+    private val shownThisRun: MutableSet<String> = HashSet(),
     private val random: Random = Random.Default,
 ) : PuzzleSupplier {
 
     override suspend fun next(): Puzzle? {
         val db = database()
         val picker = PuzzlePicker(db, random)
+        val rating = progress.currentRating().rating
+        val seen = progress.seenPuzzleIds()
         while (true) {
-            val id = synchronized(seen) { picker.pickInRange(ratings, seen.toSet()) } ?: return null
-            synchronized(seen) { seen += id }
+            val id = synchronized(shownThisRun) { picker.pickNear(rating, seen + shownThisRun) } ?: return null
+            synchronized(shownThisRun) { shownThisRun += id }
             val puzzle = db.puzzle(id) ?: continue
             if (runCatching { PuzzleSession(puzzle) }.isSuccess) return puzzle
         }
-    }
-
-    companion object {
-        /** Before ratings exist: puzzles rated 1,400–1,600. */
-        val STARTER_RANGE = 1400..1600
     }
 }

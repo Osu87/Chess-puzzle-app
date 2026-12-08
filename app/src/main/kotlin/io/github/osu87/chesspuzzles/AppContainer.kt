@@ -3,9 +3,11 @@ package io.github.osu87.chesspuzzles
 import android.app.Application
 import android.content.Context
 import androidx.datastore.preferences.preferencesDataStore
+import io.github.osu87.chesspuzzles.data.progress.ProgressDatabase
+import io.github.osu87.chesspuzzles.data.progress.ProgressRepository
 import io.github.osu87.chesspuzzles.data.puzzles.PuzzleDatabaseProvider
 import io.github.osu87.chesspuzzles.data.puzzles.PuzzleSupplier
-import io.github.osu87.chesspuzzles.data.puzzles.RangePuzzleSupplier
+import io.github.osu87.chesspuzzles.data.puzzles.RatedPuzzleSupplier
 import io.github.osu87.chesspuzzles.data.puzzles.SqlitePuzzleDatabase
 import io.github.osu87.chesspuzzles.data.puzzles.StarterDatabaseInstaller
 import io.github.osu87.chesspuzzles.data.settings.SettingsRepository
@@ -35,13 +37,13 @@ class AppContainer(context: Context) {
         SqlitePuzzleDatabase.open(installer.databaseFile)
     }.also { it.start() }
 
-    /** Puzzle ids shown in this app run, so that none comes twice. */
-    private val seenThisRun: MutableSet<String> = HashSet()
+    /** The player's rating and attempts, in the normal database folder (backed up). */
+    val progress = ProgressRepository(ProgressDatabase.open(app))
 
-    /** Until the rating system exists: random puzzles rated 1,400–1,600. */
-    val puzzleSupplier: PuzzleSupplier = RangePuzzleSupplier(
+    /** Unseen puzzles near the player's rating. */
+    val puzzleSupplier: PuzzleSupplier = RatedPuzzleSupplier(
         database = { puzzleDatabase.database() },
-        seen = seenThisRun,
+        progress = progress,
     )
 }
 

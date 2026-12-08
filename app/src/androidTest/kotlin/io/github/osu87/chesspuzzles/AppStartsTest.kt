@@ -34,7 +34,7 @@ class AppStartsTest {
     }
 
     @Test
-    fun playOpensAPuzzleRatedFourteenToSixteenHundred() {
+    fun playOpensAPuzzle() {
         composeRule.waitUntil(60_000) {
             composeRule.onAllNodesWithTag(HomeTestTags.Play).fetchSemanticsNodes().isNotEmpty()
         }

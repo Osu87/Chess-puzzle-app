@@ -116,7 +116,11 @@ Set up on 2026-12-08 and checked: the emulator boots.
 
 - Native Android: Kotlin, Jetpack Compose, Gradle Kotlin DSL (**Decided**).
 - Two separate databases. The puzzle database is read-only, shipped as an asset and left out of
-  Auto Backup. The progress database (Room) holds the player's data and is backed up.
+  Auto Backup. The progress database (Room, `data.progress`, `databases/progress.db`) holds the
+  player's data and is backed up. Its schemas are exported to `app/schemas/` (in git): a schema
+  change needs a new version and a migration. Every rating change is written in the same
+  transaction as the attempt that caused it (`ProgressRepository.recordResult`), so the stored
+  history always explains the stored rating.
 - Stockfish runs on the device (**Decided**), talked to over UCI.
   **Proposed**: `build_stockfish.py` builds Stockfish from source with the Android NDK for
   `arm64-v8a` (phones) and `x86_64` (the emulator), and the app ships it as a native library so

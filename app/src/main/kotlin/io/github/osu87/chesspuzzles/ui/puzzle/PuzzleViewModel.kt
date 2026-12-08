@@ -2,9 +2,16 @@ package io.github.osu87.chesspuzzles.ui.puzzle
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import io.github.osu87.chesspuzzles.core.model.PuzzleOrigin
+import io.github.osu87.chesspuzzles.core.model.PuzzleResult
 import io.github.osu87.chesspuzzles.core.puzzle.MoveOutcome
 import io.github.osu87.chesspuzzles.core.puzzle.PuzzlePhase
 import io.github.osu87.chesspuzzles.core.puzzle.PuzzleSession
+import io.github.osu87.chesspuzzles.core.rating.PlayerRating
+import io.github.osu87.chesspuzzles.data.progress.AttemptFinish
+import io.github.osu87.chesspuzzles.data.progress.AttemptRecorder
+import io.github.osu87.chesspuzzles.data.progress.DecidedResult
+import io.github.osu87.chesspuzzles.data.progress.RecordedResult
 import io.github.osu87.chesspuzzles.data.puzzles.PuzzleSupplier
 import io.github.osu87.chesspuzzles.ui.board.BoardHighlights
 import io.github.osu87.chesspuzzles.ui.board.BoardMove
@@ -13,8 +20,11 @@ import io.github.osu87.chesspuzzles.ui.board.PieceColor
 import io.github.osu87.chesspuzzles.ui.board.Square
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -33,6 +43,9 @@ enum class PuzzleStatus {
     /** The player is to find the move. */
     YOUR_TURN,
 
+    /** The player is to move, and a hint highlights the piece to move. */
+    HINT,
+
     /** The player's last move was right and the puzzle goes on. */
     CORRECT,
 
@@ -41,6 +54,12 @@ enum class PuzzleStatus {
 
     /** The puzzle is solved. */
     SOLVED,
+
+    /** The player asked for the solution and its moves are being played. */
+    SHOWING_SOLUTION,
+
+    /** The solution has been played to the end. */
+    SOLUTION_SHOWN,
 
     /** Every puzzle has been seen. */
     NO_PUZZLES,
@@ -57,7 +76,12 @@ enum class PuzzleStatus {
  * @property solverSide The side the player has.
  * @property bottomSide The side at the bottom: the solver's, unless the player flipped the board.
  * @property movableSide The side the player may move now, or null while the board is locked.
- * @property puzzleRating The puzzle's rating, shown once it is solved; otherwise null.
+ * @property puzzleRating The puzzle's rating, shown once the result is known; otherwise null.
+ * @property result The result for the rating, once it is known.
+ * @property ratingChange The player's rating before and after this puzzle, once the result has
+ *   been recorded.
+ * @property canHint Whether the hint button works now.
+ * @property canShowSolution Whether the show-solution button works now.
  */
 data class PuzzleUiState(
     val status: PuzzleStatus,
@@ -68,7 +92,14 @@ data class PuzzleUiState(
     val movableSide: PieceColor?,
     val highlights: BoardHighlights,
     val puzzleRating: Int?,
+    val result: PuzzleResult? = null,
+    val ratingChange: RatingChange? = null,
+    val canHint: Boolean = false,
+    val canShowSolution: Boolean = false,
 ) {
+    /** True once the puzzle is over and only the next one is left to do. */
+    val isOver: Boolean get() = status == PuzzleStatus.SOLVED || status == PuzzleStatus.SOLUTION_SHOWN
+
     companion object {
         val Loading = PuzzleUiState(
             status = PuzzleStatus.LOADING,
@@ -83,23 +114,43 @@ data class PuzzleUiState(
     }
 }
 
+/** The player's rating before and after one puzzle. */
+data class RatingChange(val before: PlayerRating, val after: PlayerRating)
+
 /**
  * Runs the puzzle screen: picks a puzzle, plays the opponent's moves after the pauses in
  * [PuzzleTimings], checks the player's moves with [PuzzleSession] and takes wrong ones back. It
  * lives across rotation; the pending step carries on meanwhile.
  *
- * Room for v0.2.0: the hint and show-solution buttons call [PuzzleSession.hint] and
- * [PuzzleSession.showSolution] and then [publish]; the result for the rating is recorded in
- * [onResultDecided].
+ * The result for the rating is recorded the moment it becomes known (see [PuzzleSession]): a
+ * loss at the first wrong move or at "show solution", a win or a draw when the puzzle is solved.
+ * [AttemptRecorder.recordResult] writes the attempt and the new rating together. After a loss the
+ * player may carry on; when the puzzle is then finished the attempt is updated (tries, completion
+ * time), and the rating is left alone. Leaving earlier leaves the attempt as it was.
+ *
+ * Writes run in [recordScope], which outlives the screen, so leaving never loses one; a new puzzle
+ * is only picked once they are done, so it is picked with the new rating.
  *
  * @param supplier Where puzzles come from.
+ * @param recorder Where results go.
  * @param loadDispatcher Where [supplier] runs: off the main thread.
+ * @param recordScope Where the writes run; null for [viewModelScope] (tests).
+ * @param origin How this screen's puzzles are picked; review puzzles don't change the rating.
+ * @param originTag The theme or opening practised, for [PuzzleOrigin.THEME].
+ * @param clock The time, in Unix milliseconds.
  */
 class PuzzleViewModel(
     private val supplier: PuzzleSupplier,
+    private val recorder: AttemptRecorder,
     private val timings: PuzzleTimings = PuzzleTimings.Default,
     private val loadDispatcher: CoroutineDispatcher = Dispatchers.IO,
+    recordScope: CoroutineScope? = null,
+    private val origin: PuzzleOrigin = PuzzleOrigin.RATED,
+    private val originTag: String? = null,
+    private val clock: () -> Long = System::currentTimeMillis,
 ) : ViewModel() {
+
+    private val recordScope: CoroutineScope = recordScope ?: viewModelScope
 
     private val _state = MutableStateFlow(PuzzleUiState.Loading)
     val state: StateFlow<PuzzleUiState> = _state.asStateFlow()
@@ -117,6 +168,14 @@ class PuzzleViewModel(
     /** Counts refused moves, so that the board, which waits for a new position, is given one. */
     private var refusals = 0
 
+    /** Recording this puzzle's result; null until the result is known. */
+    private var recording: Deferred<RecordedResult?>? = null
+
+    /** The last write, of any puzzle. Each write waits for the one before. */
+    private var lastWrite: Job? = null
+
+    private var ratingChange: RatingChange? = null
+
     init {
         nextPuzzle()
     }
@@ -127,8 +186,13 @@ class PuzzleViewModel(
         session = null
         feedback = null
         refusals = 0
+        recording = null
+        ratingChange = null
         _state.value = PuzzleUiState.Loading.copy(bottomSide = _state.value.bottomSide)
+        val writes = lastWrite
         pending = viewModelScope.launch {
+            // Pick with the rating and seen puzzles the last result left behind.
+            writes?.join()
             val puzzle = try {
                 withContext(loadDispatcher) { supplier.next() }
             } catch (e: CancellationException) {
@@ -170,11 +234,11 @@ class PuzzleViewModel(
     /** The player made [move] on the board. */
     fun onMove(move: BoardMove) {
         val current = session ?: return
-        val resultBefore = current.state.result
+        val before = current.state
         val outcome = current.tryMove(move.toCore())
         if (outcome != MoveOutcome.REFUSED) feedback = outcome
         publish(refused = outcome == MoveOutcome.REFUSED)
-        if (resultBefore == null && current.state.result != null) onResultDecided(current)
+        afterStep(current, before.result, before.isFinished)
 
         when (outcome) {
             MoveOutcome.WRONG -> later(timings.wrongMoveMillis) { current.takeBackWrongMove() }
@@ -183,8 +247,97 @@ class PuzzleViewModel(
         }
     }
 
-    /** The result for the rating has just been decided. v0.2.0 records it here. */
-    private fun onResultDecided(@Suppress("UNUSED_PARAMETER") session: PuzzleSession) = Unit
+    /** Highlights the piece to move. Solving after a hint is a draw. */
+    fun hint() {
+        val current = session ?: return
+        if (current.hint() != null) publish()
+    }
+
+    /**
+     * Gives up: a loss, unless the result was already known. The remaining moves are then played
+     * one by one, [PuzzleTimings.solutionMoveMillis] apart.
+     */
+    fun showSolution() {
+        val current = session ?: return
+        val before = current.state
+        if (!current.showSolution()) return
+        pending?.cancel()
+        feedback = null
+        publish()
+        afterStep(current, before.result, before.isFinished)
+        pending = viewModelScope.launch {
+            while (current.state.phase == PuzzlePhase.SHOWING_SOLUTION) {
+                delay(timings.solutionMoveMillis)
+                val step = current.state
+                current.playSolutionMove()
+                publish()
+                afterStep(current, step.result, step.isFinished)
+            }
+        }
+    }
+
+    /** Records what the step that turned [current]'s state from these values has decided. */
+    private fun afterStep(current: PuzzleSession, resultBefore: PuzzleResult?, finishedBefore: Boolean) {
+        val now = current.state
+        when {
+            resultBefore == null && now.result != null -> recordResult(current)
+            !finishedBefore && now.isFinished -> recordFinish(current)
+        }
+    }
+
+    /** The result has just become known: write it, with the new rating, and show the change. */
+    private fun recordResult(current: PuzzleSession) {
+        val now = current.state
+        val decided = DecidedResult(
+            puzzle = current.puzzle,
+            result = checkNotNull(now.result),
+            tries = now.tries,
+            hintUsed = now.hintUsed,
+            solutionShown = now.solutionShown,
+            origin = origin,
+            originTag = originTag,
+            atEpochMs = clock(),
+        )
+        val previous = lastWrite
+        val write = recordScope.async {
+            previous?.join()
+            writeOrNull { recorder.recordResult(decided) }
+        }
+        recording = write
+        lastWrite = write
+        viewModelScope.launch {
+            val recorded = write.await() ?: return@launch
+            if (session === current) {
+                ratingChange = RatingChange(recorded.ratingBefore, recorded.ratingAfter)
+                publish()
+            }
+        }
+    }
+
+    /** A puzzle lost earlier is now finished: update its attempt. The rating stays. */
+    private fun recordFinish(current: PuzzleSession) {
+        val recorded = recording ?: return
+        val now = current.state
+        val finish = AttemptFinish(now.tries, now.hintUsed, now.solutionShown, clock())
+        val previous = lastWrite
+        lastWrite = recordScope.launch {
+            previous?.join()
+            val attempt = recorded.await() ?: return@launch
+            writeOrNull { recorder.finishAttempt(attempt.attemptId, finish) }
+        }
+    }
+
+    /**
+     * Runs a write. If it fails the screen carries on without the rating change: the puzzle can
+     * still be finished, and nothing half-written is kept (the write is one transaction).
+     */
+    private suspend fun <T> writeOrNull(write: suspend () -> T): T? = try {
+        write()
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        null
+    }
 
     private fun later(millis: Long, step: () -> Unit) {
         pending?.cancel()
@@ -203,15 +356,20 @@ class PuzzleViewModel(
         val solver = current.solverColor.toBoard()
         val lastTo = puzzleState.lastMove?.to?.toBoard()
         val status = when {
+            puzzleState.phase == PuzzlePhase.FINISHED && puzzleState.solutionShown -> PuzzleStatus.SOLUTION_SHOWN
             puzzleState.phase == PuzzlePhase.FINISHED -> PuzzleStatus.SOLVED
+            puzzleState.phase == PuzzlePhase.SHOWING_SOLUTION -> PuzzleStatus.SHOWING_SOLUTION
             puzzleState.phase == PuzzlePhase.WRONG_MOVE_SHOWN -> PuzzleStatus.WRONG
             puzzleState.movesPlayed == 0 -> PuzzleStatus.OPPONENT_FIRST
+            puzzleState.phase == PuzzlePhase.PLAYER_TO_MOVE && puzzleState.hintSquare != null -> PuzzleStatus.HINT
             feedback == MoveOutcome.CORRECT -> PuzzleStatus.CORRECT
             feedback == MoveOutcome.WRONG -> PuzzleStatus.WRONG
             else -> PuzzleStatus.YOUR_TURN
         }
-        val playerJustMoved = puzzleState.phase == PuzzlePhase.FINISHED ||
-            (puzzleState.phase == PuzzlePhase.OPPONENT_TO_MOVE && puzzleState.movesPlayed > 0)
+        val playerJustMoved = !puzzleState.solutionShown && (
+            puzzleState.phase == PuzzlePhase.FINISHED ||
+                (puzzleState.phase == PuzzlePhase.OPPONENT_TO_MOVE && puzzleState.movesPlayed > 0)
+            )
         _state.value = PuzzleUiState(
             status = status,
             boardKey = "${current.puzzle.id}#$refusals",
@@ -226,7 +384,12 @@ class PuzzleViewModel(
                 wrongMove = if (puzzleState.phase == PuzzlePhase.WRONG_MOVE_SHOWN) lastTo else null,
                 correctMove = if (playerJustMoved) lastTo else null,
             ),
-            puzzleRating = if (puzzleState.isFinished) current.puzzle.rating else null,
+            puzzleRating = if (puzzleState.isFinished || puzzleState.result != null) current.puzzle.rating else null,
+            result = puzzleState.result,
+            ratingChange = ratingChange,
+            canHint = puzzleState.phase == PuzzlePhase.PLAYER_TO_MOVE && puzzleState.hintSquare == null,
+            canShowSolution = puzzleState.phase != PuzzlePhase.FINISHED &&
+                puzzleState.phase != PuzzlePhase.SHOWING_SOLUTION,
         )
     }
 }

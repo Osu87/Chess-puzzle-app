@@ -1,6 +1,8 @@
 package io.github.osu87.chesspuzzles.data.puzzles
 
 import io.github.osu87.chesspuzzles.core.model.Puzzle
+import io.github.osu87.chesspuzzles.core.rating.PlayerRating
+import io.github.osu87.chesspuzzles.data.progress.PlayerProgress
 import java.io.ByteArrayInputStream
 import java.io.File
 import java.nio.file.Files
@@ -127,7 +129,7 @@ class StarterDatabaseInstallerTest {
     }
 }
 
-class RangePuzzleSupplierTest {
+class RatedPuzzleSupplierTest {
 
     /** 30 puzzles rated 1000, 1050, ..., 2450. */
     private class FakeDatabase : PuzzleDatabase {
@@ -144,17 +146,22 @@ class RangePuzzleSupplierTest {
         )
     }
 
-    @Test
-    fun picksInTheRangeWithoutRepeatingThenWidens() = runTest {
-        val db = FakeDatabase()
-        val seen = HashSet<String>()
-        val supplier = RangePuzzleSupplier({ db }, 1400..1600, seen, Random(1))
+    private class FakeProgress(var rating: Double, val seen: MutableSet<String> = HashSet()) : PlayerProgress {
+        override suspend fun currentRating() = PlayerRating(rating, 80.0, 0.06)
+        override suspend fun seenPuzzleIds(): Set<String> = seen.toSet()
+    }
 
-        // 1400, 1450, ..., 1600: five puzzles in the range, all different.
+    @Test
+    fun picksNearThePlayersRatingWithoutRepeatingThenWidens() = runTest {
+        val db = FakeDatabase()
+        val shown = HashSet<String>()
+        val supplier = RatedPuzzleSupplier({ db }, FakeProgress(1500.4), shown, Random(1))
+
+        // 1400, 1450, ..., 1600: five puzzles within 100 of the rating, all different.
         val first = List(5) { supplier.next()!! }
         assertEquals(5, first.map { it.id }.toSet().size)
         assertTrue(first.all { it.rating in 1400..1600 })
-        assertEquals(first.map { it.id }.toSet(), seen)
+        assertEquals(first.map { it.id }.toSet(), shown)
 
         // Then the range widens by 100 on each side.
         val more = List(4) { supplier.next()!! }
@@ -162,9 +169,22 @@ class RangePuzzleSupplierTest {
     }
 
     @Test
+    fun followsTheRatingAndSkipsPuzzlesWithAnAttempt() = runTest {
+        val db = FakeDatabase()
+        val progress = FakeProgress(2000.0, hashSetOf("p20"))   // p20 is rated 2000
+        // A new supplier, as after an app restart: only the progress database knows what was seen.
+        val supplier = RatedPuzzleSupplier({ db }, progress, random = Random(2))
+        val picked = List(4) { supplier.next()!! }
+        assertTrue(picked.all { it.rating in 1900..2100 && it.id != "p20" }, "$picked")
+
+        progress.rating = 1200.0
+        assertTrue(supplier.next()!!.rating in 1100..1300)
+    }
+
+    @Test
     fun nullWhenEverythingWasSeen() = runTest {
         val db = FakeDatabase()
-        val supplier = RangePuzzleSupplier({ db }, 1400..1600, db.puzzles.keys.toHashSet())
+        val supplier = RatedPuzzleSupplier({ db }, FakeProgress(1500.0, db.puzzles.keys.toHashSet()))
         assertNull(supplier.next())
     }
 }

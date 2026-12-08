@@ -1,6 +1,9 @@
 package io.github.osu87.chesspuzzles.ui.puzzle
 
 import io.github.osu87.chesspuzzles.core.model.Puzzle
+import io.github.osu87.chesspuzzles.core.model.PuzzleOrigin
+import io.github.osu87.chesspuzzles.core.model.PuzzleResult
+import io.github.osu87.chesspuzzles.core.rating.PlayerRating
 import io.github.osu87.chesspuzzles.data.puzzles.PuzzleSupplier
 import io.github.osu87.chesspuzzles.ui.board.BoardMove
 import io.github.osu87.chesspuzzles.ui.board.BoardPosition
@@ -12,6 +15,7 @@ import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -34,9 +38,15 @@ class PuzzleViewModelTest {
     @AfterTest
     fun tearDown() = Dispatchers.resetMain()
 
-    private fun model(vararg puzzles: Puzzle): PuzzleViewModel {
+    private fun TestScope.model(vararg puzzles: Puzzle, recorder: FakeRecorder = FakeRecorder()): PuzzleViewModel {
         val queue = ArrayDeque(puzzles.toList())
-        return PuzzleViewModel(PuzzleSupplier { queue.removeFirstOrNull() }, timings, dispatcher)
+        return PuzzleViewModel(
+            supplier = PuzzleSupplier { queue.removeFirstOrNull() },
+            recorder = recorder,
+            timings = timings,
+            loadDispatcher = dispatcher,
+            clock = { testScheduler.currentTime },
+        )
     }
 
     private fun move(uci: String) = BoardMove(
@@ -209,8 +219,221 @@ class PuzzleViewModelTest {
 
     @Test
     fun whenLoadingFailsItSaysSo() = runTest(dispatcher) {
-        val vm = PuzzleViewModel(PuzzleSupplier { error("disk gone") }, timings, dispatcher)
+        val vm = PuzzleViewModel(PuzzleSupplier { error("disk gone") }, FakeRecorder(), timings, dispatcher)
         runCurrent()
         assertEquals(PuzzleStatus.FAILED, vm.state.value.status)
+    }
+
+    // The result and the rating.
+
+    /** MATE_IN_TWO solved without a mistake: Rh5+, then Qg7#. */
+    private fun TestScope.solveMateInTwo(vm: PuzzleViewModel) {
+        vm.onMove(move("h1h5"))
+        advanceTimeBy(timings.replyMillis + 1)
+        vm.onMove(move("b7g7"))
+        runCurrent()
+    }
+
+    @Test
+    fun aCleanSolveIsAWinThatRaisesTheRating() = runTest(dispatcher) {
+        val recorder = FakeRecorder()
+        val vm = model(AppTestPuzzles.MATE_IN_TWO, recorder = recorder)
+        waitForFirstMove(vm)
+        vm.onMove(move("h1h5"))
+        runCurrent()
+        assertEquals(0, recorder.results, "nothing is known before the end")
+        assertNull(vm.state.value.ratingChange)
+        advanceTimeBy(timings.replyMillis + 1)
+        val solvedAt = testScheduler.currentTime
+        vm.onMove(move("b7g7"))
+        runCurrent()
+
+        val attempt = recorder.attempts.single()
+        assertEquals(PuzzleResult.WIN, attempt.result)
+        assertEquals(1, attempt.tries)
+        assertEquals(false, attempt.hintUsed)
+        assertEquals(false, attempt.solutionShown)
+        assertEquals(PuzzleOrigin.RATED, attempt.origin)
+        assertEquals("01O3y", attempt.puzzleId)
+        assertEquals(1523, attempt.puzzleRating)
+        assertEquals(solvedAt, attempt.completedAtEpochMs)
+        assertEquals(recorder.rating.rating, attempt.playerRatingAfter)
+        assertTrue(recorder.rating.rating > 1500.0)
+
+        val state = vm.state.value
+        assertEquals(PuzzleResult.WIN, state.result)
+        assertEquals(RatingChange(PlayerRating.NEW_PLAYER, recorder.rating), state.ratingChange)
+        assertEquals(1523, state.puzzleRating)
+        assertTrue(state.isOver)
+        assertEquals(0, recorder.finishes)
+    }
+
+    @Test
+    fun aHintShowsThePieceAndMakesItADraw() = runTest(dispatcher) {
+        val winner = FakeRecorder()
+        solveMateInTwo(model(AppTestPuzzles.MATE_IN_TWO, recorder = winner).also { waitForFirstMove(it) })
+
+        val recorder = FakeRecorder()
+        val vm = model(AppTestPuzzles.MATE_IN_TWO, recorder = recorder)
+        waitForFirstMove(vm)
+        assertTrue(vm.state.value.canHint)
+        vm.hint()
+        var state = vm.state.value
+        assertEquals(PuzzleStatus.HINT, state.status)
+        assertEquals(Square("h1"), state.highlights.hint)
+        assertEquals(false, state.canHint, "the hint is already showing")
+        assertEquals(0, recorder.results)
+
+        solveMateInTwo(vm)
+        state = vm.state.value
+        val attempt = recorder.attempts.single()
+        assertEquals(PuzzleResult.DRAW, attempt.result)
+        assertEquals(true, attempt.hintUsed)
+        assertEquals(1, attempt.tries)
+        assertEquals(PuzzleResult.DRAW, state.result)
+        val drawChange = recorder.rating.rating - 1500.0
+        val winChange = winner.rating.rating - 1500.0
+        assertTrue(kotlin.math.abs(drawChange) < winChange, "draw $drawChange, win $winChange")
+    }
+
+    @Test
+    fun aWrongMoveIsALossAtOnceAndOnlyOnce() = runTest(dispatcher) {
+        val recorder = FakeRecorder()
+        val vm = model(AppTestPuzzles.MATE_IN_TWO, recorder = recorder)
+        waitForFirstMove(vm)
+        val lostAt = testScheduler.currentTime
+        vm.onMove(move("b7b8"))
+        runCurrent()
+
+        assertEquals(1, recorder.results)
+        var attempt = recorder.attempts.single()
+        assertEquals(PuzzleResult.LOSS, attempt.result)
+        assertEquals(2, attempt.tries)
+        assertEquals(lostAt, attempt.completedAtEpochMs)
+        val afterLoss = recorder.rating
+        assertTrue(afterLoss.rating < 1500.0)
+        var state = vm.state.value
+        assertEquals(PuzzleResult.LOSS, state.result)
+        assertEquals(RatingChange(PlayerRating.NEW_PLAYER, afterLoss), state.ratingChange)
+        assertEquals(1523, state.puzzleRating, "the result is known, so the puzzle's rating is shown")
+        assertEquals(false, state.isOver)
+
+        // A second wrong move changes nothing for the rating.
+        advanceTimeBy(timings.wrongMoveMillis + 1)
+        vm.onMove(move("b7a8"))
+        runCurrent()
+        assertEquals(1, recorder.results)
+        assertEquals(afterLoss, recorder.rating)
+
+        // Finishing updates the attempt, not the rating.
+        advanceTimeBy(timings.wrongMoveMillis + 1)
+        solveMateInTwo(vm)
+        state = vm.state.value
+        assertEquals(PuzzleStatus.SOLVED, state.status)
+        assertEquals(1, recorder.results)
+        assertEquals(1, recorder.finishes)
+        assertEquals(afterLoss, recorder.rating)
+        attempt = recorder.attempts.single()
+        assertEquals(PuzzleResult.LOSS, attempt.result)
+        assertEquals(3, attempt.tries)
+        assertEquals(testScheduler.currentTime, attempt.completedAtEpochMs)
+        assertEquals(afterLoss.rating, attempt.playerRatingAfter)
+        assertEquals(RatingChange(PlayerRating.NEW_PLAYER, afterLoss), state.ratingChange)
+    }
+
+    @Test
+    fun showSolutionIsALossAndPlaysTheMovesOneByOne() = runTest(dispatcher) {
+        val puzzle = AppTestPuzzles.MATE_IN_TWO
+        val recorder = FakeRecorder()
+        val vm = model(puzzle, recorder = recorder)
+        waitForFirstMove(vm)
+        assertTrue(vm.state.value.canShowSolution)
+        vm.showSolution()
+        runCurrent()
+
+        var state = vm.state.value
+        assertEquals(PuzzleStatus.SHOWING_SOLUTION, state.status)
+        assertNull(state.movableSide)
+        assertEquals(false, state.canHint)
+        assertEquals(false, state.canShowSolution)
+        val attempt = recorder.attempts.single()
+        assertEquals(PuzzleResult.LOSS, attempt.result)
+        assertEquals(true, attempt.solutionShown)
+        assertTrue(recorder.rating.rating < 1500.0)
+
+        val line = listOf("h1h5", "g6h5", "b7g7")
+        val start = testScheduler.currentTime
+        for ((i, uci) in line.withIndex()) {
+            advanceTimeBy(start + (i + 1) * timings.solutionMoveMillis - 10 - testScheduler.currentTime)
+            assertEquals(fenAfter(puzzle.fen, "h6g5", *line.take(i).toTypedArray()), vm.state.value.position, "not yet $uci")
+            advanceTimeBy(20)
+            state = vm.state.value
+            assertEquals(fenAfter(puzzle.fen, "h6g5", *line.take(i + 1).toTypedArray()), state.position)
+            assertEquals(move(uci), state.highlights.lastMove)
+            assertNull(state.highlights.correctMove, "the player didn't make these moves")
+        }
+        runCurrent()
+        assertEquals(PuzzleStatus.SOLUTION_SHOWN, state.status)
+        assertTrue(state.isOver)
+        assertEquals(1, recorder.results)
+        assertEquals(1, recorder.finishes)
+        assertEquals(1, recorder.attempts.single().tries)
+    }
+
+    @Test
+    fun aLossStaysRecordedWhenThePuzzleIsLeft() = runTest(dispatcher) {
+        val recorder = FakeRecorder()
+        val vm = model(AppTestPuzzles.MATE_IN_TWO, AppTestPuzzles.TWO_MATES, recorder = recorder)
+        waitForFirstMove(vm)
+        vm.onMove(move("b7b8"))
+        vm.nextPuzzle()
+        runCurrent()
+
+        val attempt = recorder.attempts.single()
+        assertEquals(PuzzleResult.LOSS, attempt.result)
+        assertEquals(2, attempt.tries)
+        assertEquals(0, recorder.finishes)
+        assertNull(vm.state.value.ratingChange, "the new puzzle has no result yet")
+        assertEquals("twoMates", vm.state.value.boardKey?.substringBefore('#'))
+    }
+
+    @Test
+    fun theNextPuzzleIsPickedOnlyOnceTheResultIsWritten() = runTest(dispatcher) {
+        val recorder = FakeRecorder(writeMillis = 1_000)
+        val seenAtPick = mutableListOf<Int>()
+        val queue = ArrayDeque(listOf(AppTestPuzzles.MATE_IN_TWO, AppTestPuzzles.TWO_MATES))
+        val vm = PuzzleViewModel(
+            supplier = PuzzleSupplier { seenAtPick += recorder.attempts.size; queue.removeFirstOrNull() },
+            recorder = recorder,
+            timings = timings,
+            loadDispatcher = dispatcher,
+        )
+        waitForFirstMove(vm)
+        vm.onMove(move("b7b8"))
+        vm.nextPuzzle()
+        advanceTimeBy(500)
+        assertEquals(PuzzleStatus.LOADING, vm.state.value.status)
+        advanceTimeBy(600)
+        assertEquals(listOf(0, 1), seenAtPick)
+        assertEquals(PuzzleStatus.OPPONENT_FIRST, vm.state.value.status)
+    }
+
+    @Test
+    fun theOriginIsRecorded() = runTest(dispatcher) {
+        val recorder = FakeRecorder()
+        val queue = ArrayDeque(listOf(AppTestPuzzles.MATE_IN_TWO))
+        val vm = PuzzleViewModel(
+            supplier = PuzzleSupplier { queue.removeFirstOrNull() },
+            recorder = recorder,
+            timings = timings,
+            loadDispatcher = dispatcher,
+            origin = PuzzleOrigin.REVIEW,
+        )
+        waitForFirstMove(vm)
+        solveMateInTwo(vm)
+        assertEquals(PuzzleOrigin.REVIEW, recorder.attempts.single().origin)
+        assertEquals(PlayerRating.NEW_PLAYER, recorder.rating, "reviews don't change the rating")
+        assertEquals("\u00B10", io.github.osu87.chesspuzzles.ui.RatingText.change(
+            vm.state.value.ratingChange!!.before, vm.state.value.ratingChange!!.after))
     }
 }

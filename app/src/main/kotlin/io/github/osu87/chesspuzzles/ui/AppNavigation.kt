@@ -44,15 +44,23 @@ fun ChessPuzzlesAppUi() {
     NavHost(navController = navController, startDestination = Routes.Home) {
         composable<Routes.Home> {
             val status by container.puzzleDatabase.status.collectAsStateWithLifecycle()
+            val rating by container.progress.rating.collectAsStateWithLifecycle(initialValue = null)
             HomeScreen(
                 databaseStatus = status,
+                rating = rating,
                 onPlay = { navController.navigate(Routes.Puzzle) { launchSingleTop = true } },
                 onSettings = { navController.navigate(Routes.Settings) { launchSingleTop = true } },
                 onRetry = container.puzzleDatabase::start,
             )
         }
         composable<Routes.Puzzle> {
-            val viewModel = viewModel { PuzzleViewModel(container.puzzleSupplier) }
+            val viewModel = viewModel {
+                PuzzleViewModel(
+                    supplier = container.puzzleSupplier,
+                    recorder = container.progress,
+                    recordScope = container.appScope,
+                )
+            }
             PuzzleScreen(viewModel, settings)
         }
         composable<Routes.Settings> {
