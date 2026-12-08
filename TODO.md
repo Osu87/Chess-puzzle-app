@@ -1,58 +1,136 @@
 # TODO
 
+The plan, in the order to build it. Each milestone becomes a tagged version on GitHub once every
+item in it is done. See [CLAUDE.md](CLAUDE.md) for the puzzle data and technical setup.
+
+- **Decided**: the owner's choice.
+- **Proposed**: a default the owner hasn't confirmed yet. Use it, and change it if the owner says so.
+- **Owner only**: needs the owner; don't block on it.
+- **Done when**: the check that says the item is finished.
+
+## Done so far
+
 - [x] Collect the puzzle data: Lichess puzzle database, converted to SQLite with `build_sqlite.py` (`data/lichess_puzzles.sqlite`, 6,217,718 puzzles)
-- [ ] A phone app for the puzzles (Android)
-  - Decided: native Android, Kotlin with Jetpack Compose
-- [ ] Get the puzzle data onto the phone
-  - [ ] The database is 1.4 GB, too big to ship inside the app: ship a smaller set of popular puzzles, or download more puzzles inside the app
-    - Decided: both. Ship a starter set inside the app, with optional extra puzzle packs to download later
-    - [ ] Starter set: about 200,000 puzzles, the most popular ones within each rating band so every level gets enough
-    - [ ] Downloadable extra packs (hosting not decided yet: choose when building this feature)
-  - [ ] Work offline
-- [ ] Solving puzzles
-  - [ ] Board you can move pieces on, by tapping or dragging
-  - [ ] Play the opponent's first move automatically (the stored position is from before the opponent's move)
-  - [ ] Check each move against the solution, and let the app make the opponent's replies
-  - [ ] Accept any checkmate on the last move, even if it differs from the stored solution, like Lichess does
-  - [ ] Pawn promotion choice
-  - [ ] Hint button and "show solution"
-    - Decided: the hint highlights the piece to move. Solving with a hint counts as a draw (Glicko-2 result 0.5). "Show solution" counts as a loss
+- [x] Project is on GitHub: https://github.com/Osu87/Chess-puzzle-app (private), so every commit is saved there
+
+## v0.1.0 First playable build
+
+- [ ] Set up the Android project
+  - **Decided**: native Android, Kotlin with Jetpack Compose
+  - **Decided**: app name "Chess Puzzles", package id `io.github.osu87.chesspuzzles` (permanent: changing it later makes it a different app), minimum Android 8.0 (API 26), target the latest stable API
+  - **Decided**: chess rules (legal moves, check, mate, promotion) from the `chesslib` library rather than writing them. Confirm its licence (expected Apache 2.0) when adding it
+  - Done when: `gradlew assembleDebug` and `gradlew test` pass, and the app opens on an emulator
+- [ ] Starter puzzle set, built into the app
+  - **Decided**: about 200,000 puzzles, the most popular ones within each rating band, so every level gets enough
+  - **Decided**: an even split in 100-point rating bands, with everything below 500 in the first band and everything from 2,800 up in the last (25 bands, 8,000 puzzles each). Rank by popularity, then number of plays. Prefer puzzles with a rating deviation of 90 or less, and fall back to the rest if a band runs short
+  - **Decided**: a script `build_starter_set.py` reads `data/lichess_puzzles.sqlite` and writes the starter database into the app's assets; the file stays out of git. Drop `daily_date`, and add a theme table so theme searches are fast
+  - Done when: the starter database has 200,000 puzzles, every band has 8,000, and the file is about 40–60 MB (tell the owner if it's over 80 MB)
+- [ ] Board you can move pieces on, by tapping or dragging
+  - Done when: tap-tap and drag both move a piece; illegal moves are refused and the piece goes back
+- [ ] Play the opponent's first move automatically (the stored position is from before the opponent's move)
+  - Done when: the puzzle opens with the board turned to the solver's side and the opponent's move is played and highlighted
+- [ ] Check each move against the solution, and let the app make the opponent's replies
+  - Done when: a correct move is followed by the opponent's reply; a wrong move is marked, then taken back so the player can try again from the same position
+- [ ] Accept any checkmate on the last move, even if it differs from the stored solution, like Lichess does
+  - Done when: a unit test with a puzzle whose final move has two mating moves accepts both
+- [ ] Pawn promotion choice
+  - Done when: promoting shows a choice of queen, rook, bishop and knight; promoting to the wrong piece counts as a wrong move
+- [ ] Flip the board
+- [ ] Show or hide board coordinates
+  - **Decided**: shown by default
+- [ ] Piece animations
+  - **Decided**: on by default
+- [ ] Work offline
+  - Done when: the app works in flight mode from the first launch
+- [ ] Until the rating system exists, pick random puzzles rated 1,400–1,600
+
+## v0.2.0 Rating system
+
+- [ ] Rating system
+  - **Decided**: Glicko-2, like Lichess, so it matches the puzzle ratings in the database
+  - **Decided**: a new player starts at 1500
+  - **Decided**: new player's rating deviation 350, volatility 0.06, τ 0.5 (the standard Glicko-2 values), and the deviation never goes below 50. Update the rating after every puzzle. The puzzle's own rating and deviation from the database are used as the opponent's, and puzzle ratings never change
+  - Done when: unit tests reproduce the worked example in Glickman's Glicko-2 paper, and a win, a draw and a loss each move the rating the right way
+- [ ] Result of each puzzle
+  - **Decided**: only the first try counts. A wrong move is a loss for rating; the player can keep trying to finish the puzzle, but that doesn't change the rating again
+  - **Decided**: solving with a hint counts as a draw (Glicko-2 result 0.5). "Show solution" counts as a loss
+  - **Decided**: the worst thing that happened on the first try decides: a wrong move or "show solution" is a loss, otherwise a hint is a draw, otherwise it's a win
+- [ ] Hint button and "show solution"
+  - **Decided**: the hint highlights the piece to move
+  - Done when: "show solution" plays the remaining moves one by one on the board
+- [ ] Pick the next puzzle using the player's rating
+  - **Decided**: a random puzzle the player hasn't seen, rated within 100 of the player's rating; if none is left, widen by 100 at a time
+  - Done when: a unit test shows no puzzle is ever repeated, and picked puzzles stay near the rating
+- [ ] Store completed puzzles
+  - Number of tries each puzzle took. **Decided**: a wrong move is taken back and the player continues from that position; tries = wrong moves + 1
+  - Player's rating after each puzzle (for the rating graph)
+  - Date and time each puzzle was completed
+  - Also store: the result (win, draw or loss), whether a hint or the solution was used, and how the puzzle was picked (rated, theme, review)
+  - Done when: the progress database keeps all of this after the app is closed and opened again
+
+## v0.3.0 More ways to practise
+
+- [ ] Pick puzzles by theme (forks, pins, mate in 2 and so on) or by opening
+  - **Decided**: themes in groups (tactics, mates, endgames, game phases and so on) and openings grouped by family, with a search box. Theme and opening puzzles are picked near the player's rating and count for rating like normal puzzles
+  - Done when: every theme and opening in the starter set appears in a group, and picking one gives only puzzles with that tag
+- [ ] Revisit puzzles you failed
+  - **Decided**: a puzzle leaves the review list after one correct solve. Review puzzles don't change the player's rating
+  - [ ] A setting to turn reviews of failed puzzles off (**Decided**)
+    - **Proposed**: on by default. While it's off, the app doesn't offer review puzzles or show the review list, but failed puzzles are still recorded, so turning it back on brings them all back
+    - Done when: with reviews off, no review puzzle or review button appears anywhere; turning it back on shows the puzzles failed in the meantime
+
+## v0.4.0 Statistics screen
+
+- [ ] Graph of the player's rating
+- [ ] Number of puzzles completed
+- [ ] Puzzles done today, this week and this month
+- [ ] Save the daily, weekly and monthly counts so they can be used later
+- [ ] Success rate per theme, to show strengths and weaknesses
+  - **Decided**: only themes with at least 10 puzzles done are shown, so a few puzzles don't give a misleading rate
+- [ ] Longest streak, and average tries per puzzle
+  - **Decided**: a streak is puzzles solved in a row on the first try (wins). A hint solve, a wrong move or "show solution" breaks it; review puzzles don't count either way. Also show the current streak
+- Done when: unit tests check each number against a made-up history of puzzles, including weeks that cross into a new month or year
+
+## v0.5.0 Stockfish analysis
+
 - [ ] A way to analyze puzzles afterward with Stockfish
-  - Decided: Stockfish runs on the phone inside the app (works offline, shows best moves and evaluation)
-- [ ] Customization
-  - [ ] Board: about 6–8 preset themes (brown, blue, green, grey, wood textures and so on) (decided)
-  - [ ] Pieces: around 5 openly licensed sets used by Lichess (e.g. cburnett, merida, alpha, california, staunty); check each set's licence allows use in the app (decided)
-  - [ ] App background and UI: light, dark or follow the phone setting, plus a choice of accent colours, and optionally the Android 12+ wallpaper colours (Material You) (decided)
-- [ ] Feel
-  - [ ] Move sounds and vibration: openly licensed wooden piece sounds (check the licence). Sounds and vibration are off by default (decided)
-  - [ ] Piece animations: on by default (decided)
-  - [ ] Show or hide board coordinates: shown by default (decided)
-  - [ ] Flip the board
-- [ ] A system to store completed puzzles
-  - [ ] Number of tries each puzzle took
-  - [ ] Player's Elo after each puzzle (for the Elo graph)
-  - [ ] Date and time each puzzle was completed
-- [ ] A system to pick the next puzzle using Elo rating
-  - [ ] Rating system: Glicko-2, like Lichess, so it matches the puzzle ratings in the database (decided)
-  - [ ] Starting rating for a new player: 1500 (decided)
-  - [ ] Retries: only the first try counts, like Lichess. A wrong move is a loss for rating; the player can keep trying to finish the puzzle, but that doesn't change the rating again (decided)
-- [ ] More ways to practise
-  - [ ] Pick puzzles by theme (forks, pins, mate in 2 and so on) or by opening
-    - Decided: themes in groups (tactics, mates, endgames, game phases and so on) and openings grouped by family, with a search box. Theme and opening puzzles are picked near the player's rating and count for rating like normal puzzles
-  - [ ] Revisit puzzles you failed
-    - Decided: a puzzle leaves the review list after one correct solve. Review puzzles don't change the player's rating
-- [ ] Statistics screen
-  - [ ] Graph of the player's Elo
-  - [ ] Number of puzzles completed
-  - [ ] Puzzles done today, this week and this month
-  - [ ] Save the daily, weekly and monthly counts so they can be used later
-  - [ ] Success rate per theme, to show strengths and weaknesses
-  - [ ] Longest streak, and average tries per puzzle
-- [ ] Back up progress so it isn't lost with a new phone
-  - [ ] Android Auto Backup: progress is copied to Google Drive automatically and restored on a new phone (leave the puzzle database out)
-  - [ ] Export and import: a button to save progress to a file, and to load it back in
-    - Decided: keep both backup methods. The export file is JSON, so it is readable
-- [ ] Store the app versions and keep track of them during development
-  - [x] Project is on GitHub: https://github.com/Osu87/Chess-puzzle-app (private), so every commit is saved there
-  - [ ] Tag each named version (e.g. `v0.1.0`) so it shows under Releases on GitHub
-    - Decided: tag at milestones, e.g. `v0.1.0` first playable build, `v0.2.0` rating system, `v0.3.0` statistics, and `v1.0.0` when it's ready for daily use. Bug fixes get `v0.1.1` and so on
+  - **Decided**: Stockfish runs on the phone inside the app (works offline, shows best moves and evaluation)
+  - **Owner only**: Stockfish is GPLv3. That's fine for personal use, but if the app is ever published, the whole app has to be released under the GPL. Decide before publishing
+  - Done when: after a puzzle, the analysis board shows the evaluation and best line, and the player can step through moves and try their own
+
+## v0.6.0 Customization and feel
+
+- [ ] Board: about 6–8 preset themes (brown, blue, green, grey, wood textures and so on) (**Decided**)
+- [ ] Pieces: around 5 openly licensed sets used by Lichess (e.g. cburnett, merida, alpha, california, staunty) (**Decided**)
+  - **Owner only**: approve each set's licence before it's included. The AI lists each licence and what it requires (for example credit in an About screen)
+- [ ] App background and UI: light, dark or follow the phone setting, plus a choice of accent colours, and optionally the Android 12+ wallpaper colours (Material You) (**Decided**)
+- [ ] Move sounds and vibration
+  - **Decided**: openly licensed wooden piece sounds. Sounds and vibration are off by default
+  - **Owner only**: approve the sound licence, as for the pieces
+- Done when: every setting is kept after the app restarts, and changing one updates the board straight away
+
+## v0.7.0 Backups
+
+- [ ] Android Auto Backup: progress is copied to Google Drive automatically and restored on a new phone (leave the puzzle database out)
+  - Done when: `adb shell bmgr` backup and restore on an emulator brings the progress back
+- [ ] Export and import: a button to save progress to a file, and to load it back in
+  - **Decided**: keep both backup methods. The export file is JSON, so it is readable
+  - **Decided**: the file has a format version number, so older exports still load. Importing asks first, saves the current progress to a safety-copy file, then replaces the progress with the imported file
+  - Done when: export, clear the app's data, import, and every statistic matches
+
+## v0.8.0 Downloadable puzzle packs
+
+- [ ] Optional extra puzzle packs to download in the app
+  - **Decided**: the starter set stays in the app; packs add more puzzles
+  - **Owner only**: choose where the packs are hosted (for example GitHub Releases on a public repo, or Hugging Face)
+  - Done when: a pack downloads, its puzzles are picked like the others, and the app still works offline afterward
+
+## v1.0.0 Ready for daily use
+
+- [ ] **Owner only**: use the app on your phone for a while and list anything that feels wrong
+- [ ] Fix what that turns up
+
+## Versions
+
+- [ ] Tag each milestone (e.g. `v0.1.0`) so it shows under Releases on GitHub
+  - **Decided**: tag at milestones as listed above, and `v1.0.0` when it's ready for daily use. Bug fixes get `v0.1.1` and so on
