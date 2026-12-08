@@ -7,7 +7,7 @@ import kotlin.math.roundToInt
 object RatingText {
 
     /**
-     * Proposed: like Lichess, a rating whose deviation is at least this is provisional, and is
+     * Decided: like Lichess, a rating whose deviation is at least this is provisional, and is
      * shown with a question mark ("1500?").
      */
     const val PROVISIONAL_DEVIATION = 110.0

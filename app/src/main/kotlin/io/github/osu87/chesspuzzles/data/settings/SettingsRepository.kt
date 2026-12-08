@@ -45,7 +45,7 @@ data class Settings(
     /** Pieces slide to their squares. **Decided**: on by default. */
     val animatePieces: Boolean = true,
     /**
-     * Failed puzzles come back on the review list. **Proposed**: on by default. While it's off no
+     * Failed puzzles come back on the review list. **Decided**: on by default. While it's off no
      * review puzzle, button, count or list appears; failed puzzles are still recorded.
      */
     val reviewsEnabled: Boolean = true,

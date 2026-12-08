@@ -19,7 +19,7 @@ data class ReviewEntry(
 /** Defaults of [reviewList] that the owner has not ruled on, in one place so they are easy to change. */
 object ReviewDefaults {
     /**
-     * Proposed: solving a failed puzzle with a hint (a draw) takes it off the review list, like a
+     * Decided: solving a failed puzzle with a hint (a draw) takes it off the review list, like a
      * clean solve does.
      */
     const val HINT_SOLVE_CLEARS = true

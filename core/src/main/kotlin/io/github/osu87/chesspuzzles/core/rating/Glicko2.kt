@@ -80,7 +80,7 @@ object Glicko2 {
     const val MIN_DEVIATION = 50.0
 
     /**
-     * Proposed: [afterPuzzle] never leaves the player's deviation above this, the deviation of a
+     * Decided: [afterPuzzle] never leaves the player's deviation above this, the deviation of a
      * new player. Without it the deviation creeps upward, by the volatility each time, whenever a
      * result says almost nothing (a win against a puzzle rated thousands of points lower).
      */

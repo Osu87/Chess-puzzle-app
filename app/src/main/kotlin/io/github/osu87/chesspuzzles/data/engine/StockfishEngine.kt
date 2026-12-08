@@ -201,10 +201,10 @@ class StockfishEngine(
     }
 
     companion object {
-        /** **Proposed**: two threads, 64 MB of hash, the best line only. */
+        /** **Decided**: two threads, 64 MB of hash, the best line only. */
         val DEFAULT_OPTIONS = EngineOptions(threads = 2, hashMb = 64, multiPv = 1)
 
-        /** **Proposed**: each search stops at depth 22, a few seconds on a phone. */
+        /** **Decided**: each search stops at depth 22, about 4 seconds on the emulator. */
         val DEFAULT_LIMIT: SearchLimit = SearchLimit.Depth(22)
 
         /** Never more, whatever the options say: the phone has other things to do. */

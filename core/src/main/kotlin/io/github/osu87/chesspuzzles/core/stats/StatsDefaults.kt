@@ -13,19 +13,19 @@ import java.time.DayOfWeek
  * [streaks]).
  */
 object StatsDefaults {
-    /** Proposed: weeks are ISO weeks, which start on Monday. */
+    /** Decided: weeks are ISO weeks, which start on Monday. */
     val FIRST_DAY_OF_WEEK: DayOfWeek = DayOfWeek.MONDAY
 
     /** Decided: a theme's success rate is only shown once it has at least 10 attempts. */
     const val MIN_ATTEMPTS_PER_TAG = 10
 
-    /** Proposed: review puzzles count as puzzles done (in total and per day, week and month). */
+    /** Decided: review puzzles count as puzzles done (in total and per day, week and month). */
     const val COUNTS_INCLUDE_REVIEWS = true
 
-    /** Proposed: review puzzles are left out of the success rates. */
+    /** Decided: review puzzles are left out of the success rates. */
     const val SUCCESS_RATES_INCLUDE_REVIEWS = false
 
-    /** Proposed: review puzzles are left out of the average number of tries. */
+    /** Decided: review puzzles are left out of the average number of tries. */
     const val AVERAGE_TRIES_INCLUDES_REVIEWS = false
 
     /** Proposed: review puzzles are left out of the rating graph (they never change the rating). */
