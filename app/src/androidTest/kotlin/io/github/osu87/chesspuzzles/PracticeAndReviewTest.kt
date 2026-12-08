@@ -9,6 +9,7 @@ import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
 import androidx.test.espresso.Espresso.pressBack
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -121,6 +122,12 @@ class PracticeAndReviewTest {
         rule.onNodeWithTag(HomeTestTags.Review).performClick()
         waitForTag(ReviewTestTags.List)
         for (puzzle in listOf(before, meanwhile)) {
+            // The list is oldest first, so with a long history these two are far down: scroll to them.
+            rule.waitUntil(10_000) {
+                runCatching {
+                    rule.onNodeWithTag(ReviewTestTags.List).performScrollToNode(hasTestTag(ReviewTestTags.entry(puzzle.id)))
+                }.isSuccess
+            }
             rule.waitUntil(10_000) {
                 rule.onAllNodes(hasTestTag(ReviewTestTags.entry(puzzle.id)), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
             }

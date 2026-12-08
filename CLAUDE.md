@@ -15,8 +15,16 @@ milestone by milestone, and treat each item's "Done when" line as the test for f
 - `:core` packages: `model`, `chess` (hides chesslib: the app never imports it), `puzzle` (the
   solving state machine), `rating`, `picker`, `stats`, `themes`, `engine` (UCI), `backup`, `packs`.
   `:app` packages: `data.puzzles`, `data.progress`, `data.settings`, `ui.board`, `ui.home`,
-  `ui.puzzle`, `ui.practice` (theme and opening list), `ui.review` (review list), `ui.settings`.
-  Read a package's KDoc before changing or reusing it.
+  `ui.puzzle`, `ui.practice` (theme and opening list), `ui.review` (review list), `ui.stats`
+  (statistics screen and the Canvas rating graph), `ui.settings`. Read a package's KDoc before
+  changing or reusing it.
+- The progress database (Room) is at version 2: v0.4.0 added the saved daily, weekly and monthly
+  counts (`period_counts`, plus `period_counts_basis` with the time zone they were built for).
+  Every write that adds or changes an attempt must go through `ProgressRepository`, which updates
+  the counts in the same transaction, or rebuilds them when the zone changed. A schema change
+  needs a version bump, a migration and a test in `ProgressMigrationTest`; `app/schemas/` is in git.
+- Debug builds have Settings > "Replace progress with a made-up history" (`MadeUpHistory`), to see
+  the statistics with months of data on an emulator. It deletes the progress on that device.
 - A tag is a `PracticeTag(kind, name)`: the puzzle database's `tags` table is unique on (kind,
   name), not name, so pick through `PuzzleDatabase.source(kind)` rather than by name alone.
 - On the device the puzzle database is copied from the assets to `noBackupFilesDir/puzzles/`, and

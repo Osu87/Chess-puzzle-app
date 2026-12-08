@@ -125,3 +125,38 @@ object ProgressCodes {
     fun origin(code: String): PuzzleOrigin =
         PuzzleOrigin.entries.firstOrNull { code(it) == code } ?: error("unknown origin code: $code")
 }
+
+/**
+ * One saved count: how many puzzles were done in one day, week or month. [kind] is a
+ * [PeriodKind.code]; [period] is the period's key from `core.stats` (`2026-12-08`, `2026-W50`,
+ * `2026-12`). A period without puzzles has no row.
+ *
+ * These rows are a saved copy of what `periodCounts` computes from the attempts: kept up to date
+ * in the same transaction as every attempt write, and rebuilt from the attempts whenever
+ * [CountsBasisEntity] no longer matches (see [SavedCounts]).
+ */
+@Entity(tableName = "period_counts", primaryKeys = ["kind", "period"])
+data class PeriodCountEntity(
+    val kind: String,
+    val period: String,
+    val puzzles: Int,
+)
+
+/**
+ * What the saved counts were computed with: one row, [SINGLE_ROW]. No row (a database just
+ * upgraded from version 1, say) means the counts must be rebuilt before they are used.
+ *
+ * @property zone The time zone id that decided where each day ended.
+ * @property firstDayOfWeek A [java.time.DayOfWeek] name.
+ */
+@Entity(tableName = "period_counts_basis")
+data class CountsBasisEntity(
+    @PrimaryKey val id: Int = SINGLE_ROW,
+    val zone: String,
+    @ColumnInfo(name = "first_day_of_week") val firstDayOfWeek: String,
+    @ColumnInfo(name = "include_reviews") val includeReviews: Boolean,
+) {
+    companion object {
+        const val SINGLE_ROW = 0
+    }
+}

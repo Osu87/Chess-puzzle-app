@@ -17,6 +17,7 @@
         <item quantity="other">%1$d puzzles waiting</item>
     </plurals>
     <string name="home_review_none">Nothing waiting</string>
+    <string name="home_statistics">Statistics</string>
 
     <!-- Practise by theme or opening -->
     <string name="practice_title">Themes and openings</string>
@@ -53,6 +54,57 @@
         <item quantity="one">Puzzle rating: %1$d · failed %2$d time</item>
         <item quantity="other">Puzzle rating: %1$d · failed %2$d times</item>
     </plurals>
+
+    <!-- Statistics -->
+    <string name="stats_title">Statistics</string>
+    <string name="stats_empty_title">No puzzles yet</string>
+    <string name="stats_empty">Solve a few puzzles and this page fills up: your rating graph, how many you do each day, your streaks, and the themes you are strongest and weakest at.</string>
+    <string name="stats_empty_play">Play a puzzle</string>
+    <string name="stats_rating">Rating</string>
+    <!-- For example "Highest: 1650" -->
+    <string name="stats_highest">Highest: %1$d</string>
+    <string name="stats_graph_caption">Your rating after each puzzle; the numbers along the bottom count puzzles. Reviews are left out: they don\'t change it.</string>
+    <!-- Read out for the graph, for example "Rating graph over 312 puzzles, from 1500 to 1623" -->
+    <plurals name="stats_graph_description">
+        <item quantity="one">Rating graph over %1$d puzzle, from %2$d to %3$d</item>
+        <item quantity="other">Rating graph over %1$d puzzles, from %2$d to %3$d</item>
+    </plurals>
+    <string name="stats_activity">Puzzles done</string>
+    <string name="stats_completed">In all</string>
+    <string name="stats_today">Today</string>
+    <string name="stats_this_week">This week</string>
+    <string name="stats_this_month">This month</string>
+    <string name="stats_streaks">Streaks and tries</string>
+    <string name="stats_current_streak">Current streak</string>
+    <string name="stats_longest_streak">Longest streak</string>
+    <string name="stats_average_tries">Tries per puzzle</string>
+    <string name="stats_streak_explanation">A streak is puzzles solved in a row on the first try, without a hint. Reviews don\'t count.</string>
+    <string name="stats_no_value">–</string>
+    <string name="stats_themes">Themes</string>
+    <plurals name="stats_themes_explanation">
+        <item quantity="one">Solved on the first try without a hint, for themes with at least %1$d puzzle done. Reviews are left out.</item>
+        <item quantity="other">Solved on the first try without a hint, for themes with at least %1$d puzzles done. Reviews are left out.</item>
+    </plurals>
+    <plurals name="stats_themes_none">
+        <item quantity="one">No theme has %1$d puzzle done yet. Keep going and your strongest and weakest themes show up here.</item>
+        <item quantity="other">No theme has %1$d puzzles done yet. Keep going and your strongest and weakest themes show up here.</item>
+    </plurals>
+    <string name="stats_strongest">Strongest</string>
+    <string name="stats_weakest">Weakest</string>
+    <string name="stats_all_themes">All themes, strongest first</string>
+    <plurals name="stats_show_all_themes">
+        <item quantity="one">Show the %1$d theme</item>
+        <item quantity="other">Show all %1$d themes</item>
+    </plurals>
+    <string name="stats_hide_all_themes">Hide the full list</string>
+    <!-- For example "72% · 18 of 25" -->
+    <string name="stats_theme_rate">%1$d%% · %2$d of %3$d</string>
+    <string name="stats_history">Recent days</string>
+    <string name="stats_last_days">Puzzles per day, last 14 days</string>
+    <string name="stats_weeks">Weeks</string>
+    <string name="stats_months">Months</string>
+    <!-- For example "Week of 7 Dec" -->
+    <string name="stats_week_of">Week of %1$s</string>
 
     <!-- Puzzle -->
     <string name="side_white">White</string>
@@ -97,4 +149,9 @@
     <string name="settings_reviews">Review failed puzzles</string>
     <string name="settings_reviews_detail">Puzzles you fail come back for another try. While this is off they are hidden, but still kept.</string>
     <string name="settings_board_demo">Board demo (debug builds only)</string>
+    <string name="settings_seed_history">Replace progress with a made-up history (debug builds only)</string>
+    <string name="settings_seed_history_confirm">This deletes your rating and every puzzle done, and puts a made-up history of a few hundred puzzles in their place.</string>
+    <string name="settings_seed_history_go">Replace</string>
+    <string name="settings_seed_history_cancel">Cancel</string>
+    <string name="settings_seed_history_done">Made-up history added</string>
 </resources>

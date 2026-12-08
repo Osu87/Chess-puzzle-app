@@ -10,6 +10,8 @@ import io.github.osu87.chesspuzzles.core.model.PuzzleResult
 import io.github.osu87.chesspuzzles.core.rating.Glicko2
 import io.github.osu87.chesspuzzles.core.rating.PlayerRating
 import java.io.File
+import java.time.LocalDateTime
+import java.time.ZoneId
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
@@ -28,6 +30,8 @@ class ProgressDatabaseTest {
     private val name = "progress-test.db"
     private lateinit var database: ProgressDatabase
     private lateinit var repository: ProgressRepository
+    private val stockholm: ZoneId = ZoneId.of("Europe/Stockholm")
+    private var zone: ZoneId = stockholm
 
     @Before
     fun open() {
@@ -44,7 +48,7 @@ class ProgressDatabaseTest {
     private fun reopen(first: Boolean = false) {
         if (!first) database.close()
         database = ProgressDatabase.open(context, name)
-        repository = ProgressRepository(database)
+        repository = ProgressRepository(database) { zone }
     }
 
     private fun puzzle(id: String, rating: Int = 1500) = Puzzle(
@@ -160,6 +164,72 @@ class ProgressDatabaseTest {
         assertEquals(PlayerRating(1800.0, 70.0, 0.05), repository.currentRating())
         assertEquals(listOf(imported), repository.allAttempts())
         assertEquals(setOf("zzzzz"), repository.seenPuzzleIds())
+    }
+
+    private fun time(text: String) = LocalDateTime.parse(text).atZone(stockholm).toInstant().toEpochMilli()
+
+    private suspend fun assertCountsMatchARebuild() {
+        assertEquals(SavedCounts.rebuild(repository.allAttempts(), CountsBasis(zone)), repository.currentPeriodCounts())
+        assertEquals(repository.currentPeriodCounts(), repository.periodCounts.first())
+    }
+
+    @Test
+    fun theSavedCountsAreWrittenWithTheAttemptInOneTransaction() = runBlocking {
+        repository.recordResult(decided("aaaaa", PuzzleResult.WIN, at = time("2026-12-08T10:00")))
+        assertCountsMatchARebuild()
+        val counts = repository.currentPeriodCounts()
+        assertEquals(mapOf("2026-12-08" to 1), counts.daily)
+
+        // Fails inside the transaction after the attempt and the counts are written: neither is kept.
+        assertFailsWith<IllegalStateException> {
+            repository.record(decided("bbbbb", PuzzleResult.LOSS, at = time("2026-12-08T11:00"))) { error("power cut") }
+        }
+        assertEquals(counts, repository.currentPeriodCounts())
+        assertEquals(1, repository.allAttempts().size)
+
+        repository.recordResult(decided("bbbbb", PuzzleResult.LOSS, at = time("2026-12-08T11:00")))
+        assertEquals(mapOf("2026-12-08" to 2), repository.currentPeriodCounts().daily)
+        assertCountsMatchARebuild()
+    }
+
+    @Test
+    fun theSavedCountsFollowFinishedPuzzlesAcrossAYearAndATimeZoneChange() = runBlocking {
+        repository.recordResult(decided("aaaaa", PuzzleResult.WIN, at = time("2026-12-27T22:00")))
+        val loss = repository.recordResult(decided("bbbbb", PuzzleResult.LOSS, at = time("2026-12-31T23:58")))
+        repository.recordResult(decided("bbbbb", PuzzleResult.WIN, at = time("2027-01-01T00:20"), origin = PuzzleOrigin.REVIEW))
+        repository.recordResult(decided("ccccc", PuzzleResult.WIN, at = time("2027-01-03T23:00"), origin = PuzzleOrigin.THEME))
+        assertCountsMatchARebuild()
+        assertEquals(mapOf("2026-W52" to 1, "2026-W53" to 3), repository.currentPeriodCounts().weekly)
+
+        // The loss is finished after midnight: it moves into the new year.
+        repository.finishAttempt(loss.attemptId, AttemptFinish(3, false, true, time("2027-01-01T00:02")))
+        assertCountsMatchARebuild()
+        assertEquals(mapOf("2026-12" to 1, "2027-01" to 3), repository.currentPeriodCounts().monthly)
+
+        reopen()
+        assertCountsMatchARebuild()
+
+        // The phone moves to New Zealand: the counts are rebuilt for its days.
+        zone = ZoneId.of("Pacific/Auckland")
+        repository.refreshCounts()
+        assertCountsMatchARebuild()
+        assertEquals(mapOf("2026-12" to 1, "2027-01" to 3), repository.currentPeriodCounts().monthly)
+        assertEquals(mapOf("2026-12-28" to 1, "2027-01-01" to 2, "2027-01-04" to 1), repository.currentPeriodCounts().daily)
+
+        // And back, this time noticed by the next puzzle rather than by the statistics screen.
+        zone = stockholm
+        repository.recordResult(decided("ddddd", PuzzleResult.DRAW, at = time("2027-01-04T08:00")))
+        assertCountsMatchARebuild()
+        assertEquals(mapOf("2026-W52" to 1, "2026-W53" to 3, "2027-W01" to 1), repository.currentPeriodCounts().weekly)
+    }
+
+    @Test
+    fun replacingAllProgressRebuildsTheCounts() = runBlocking {
+        repository.recordResult(decided("aaaaa", PuzzleResult.WIN, at = time("2026-12-08T10:00")))
+        val imported = AttemptRecording.attempt(decided("zzzzz", PuzzleResult.DRAW, at = time("2025-06-01T12:00")), PlayerRating(1800.0, 70.0, 0.05))
+        repository.replaceAll(PlayerRating(1800.0, 70.0, 0.05), listOf(imported))
+        assertCountsMatchARebuild()
+        assertEquals(mapOf("2025-06" to 1), repository.currentPeriodCounts().monthly)
     }
 
     @Test

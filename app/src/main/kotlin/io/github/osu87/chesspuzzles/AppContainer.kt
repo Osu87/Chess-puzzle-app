@@ -3,6 +3,7 @@ package io.github.osu87.chesspuzzles
 import android.app.Application
 import android.content.Context
 import androidx.datastore.preferences.preferencesDataStore
+import io.github.osu87.chesspuzzles.data.progress.MadeUpHistory
 import io.github.osu87.chesspuzzles.data.progress.ProgressDatabase
 import io.github.osu87.chesspuzzles.data.progress.ProgressRepository
 import io.github.osu87.chesspuzzles.data.puzzles.PracticeTag
@@ -20,6 +21,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
+import java.time.ZoneId
+import kotlin.random.Random
 
 private val Context.settingsStore by preferencesDataStore(name = "settings")
 
@@ -79,6 +82,30 @@ class AppContainer(context: Context) {
     val practiceCatalogue = PracticeCatalogueLoader {
         val database = puzzleDatabase.database()
         withContext(Dispatchers.IO) { PracticeCatalogue(database.tags()) }
+    }
+
+    /**
+     * Debug builds only (Settings offers it there): replaces all progress with
+     * [MadeUpHistory] built from real starter-set puzzles, ending now.
+     */
+    suspend fun replaceWithMadeUpHistory() {
+        val database = puzzleDatabase.database()
+        val history = withContext(Dispatchers.IO) {
+            val used = HashSet<String>()
+            MadeUpHistory.generate(
+                count = 400,
+                days = 120,
+                endEpochMs = System.currentTimeMillis(),
+                zone = ZoneId.systemDefault(),
+                random = Random(2026),
+            ) { rating ->
+                database.randomIds((rating - 150)..(rating + 150), null, 20)
+                    .firstOrNull { it !in used }
+                    ?.also { used.add(it) }
+                    ?.let { database.puzzle(it) }
+            }
+        }
+        progress.replaceAll(history.rating, history.attempts)
     }
 }
 

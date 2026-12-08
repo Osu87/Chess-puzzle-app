@@ -42,13 +42,14 @@ object HomeTestTags {
     const val Rating = "home-rating"
     const val Practice = "home-practice"
     const val Review = "home-review"
+    const val Statistics = "home-statistics"
 }
 
 /**
  * The first screen: the app's name, the player's rating, and the ways to play: rated puzzles
  * (the main button), themes and openings, and the review of failed puzzles with how many are
- * waiting. While the first launch copies the puzzles it says so instead. Statistics come here
- * next.
+ * waiting. While the first launch copies the puzzles it says so instead. Statistics and
+ * Settings are always there.
  *
  * @param rating The player's rating, or null while it is being read.
  * @param reviewCount How many puzzles wait on the review list, or null to show no review button
@@ -62,6 +63,7 @@ fun HomeScreen(
     onPlay: () -> Unit,
     onPractice: () -> Unit,
     onReview: () -> Unit,
+    onStatistics: () -> Unit,
     onSettings: () -> Unit,
     onRetry: () -> Unit,
     modifier: Modifier = Modifier,
@@ -142,6 +144,12 @@ fun HomeScreen(
                         }
                     }
                 }
+            }
+            OutlinedButton(
+                onClick = onStatistics,
+                modifier = buttonModifier.heightIn(min = 56.dp).testTag(HomeTestTags.Statistics),
+            ) {
+                Text(stringResource(R.string.home_statistics), style = MaterialTheme.typography.titleMedium)
             }
             TextButton(onClick = onSettings, modifier = Modifier.testTag(HomeTestTags.Settings)) {
                 Text(stringResource(R.string.settings_title))

@@ -83,14 +83,19 @@ item in it is done. See [CLAUDE.md](CLAUDE.md) for the puzzle data and technical
 
 ## v0.4.0 Statistics screen
 
-- [ ] Graph of the player's rating
-- [ ] Number of puzzles completed
-- [ ] Puzzles done today, this week and this month
-- [ ] Save the daily, weekly and monthly counts so they can be used later
-- [ ] Success rate per theme, to show strengths and weaknesses
+- [x] Graph of the player's rating
+  - **Proposed**: the horizontal axis counts puzzles rather than dates, so busy days don't bunch up. Review puzzles are left out of the graph (they never change the rating)
+- [x] Number of puzzles completed
+- [x] Puzzles done today, this week and this month
+  - **Proposed**: weeks start on Monday (ISO weeks), and review puzzles count as puzzles done
+- [x] Save the daily, weekly and monthly counts so they can be used later
+  - **Proposed**: the counts are saved for the phone's current time zone. If the phone moves to another time zone, they are rebuilt from the puzzles done, so past puzzles are then counted by the new zone's days (the same as the live numbers on the screen)
+- [x] Success rate per theme, to show strengths and weaknesses
   - **Decided**: only themes with at least 10 puzzles done are shown, so a few puzzles don't give a misleading rate
-- [ ] Longest streak, and average tries per puzzle
+  - **Proposed**: a success is a clean win: solved on the first try without a hint. Review puzzles are left out of the rates
+- [x] Longest streak, and average tries per puzzle
   - **Decided**: a streak is puzzles solved in a row on the first try (wins). A hint solve, a wrong move or "show solution" breaks it; review puzzles don't count either way. Also show the current streak
+  - **Proposed**: review puzzles are left out of the average tries
 - Done when: unit tests check each number against a made-up history of puzzles, including weeks that cross into a new month or year
 
 ## v0.5.0 Stockfish analysis

@@ -1,6 +1,7 @@
 package io.github.osu87.chesspuzzles.data.progress
 
 import android.content.Context
+import androidx.room.AutoMigration
 import androidx.room.Dao
 import androidx.room.Database
 import androidx.room.Insert
@@ -16,8 +17,17 @@ import kotlinx.coroutines.flow.Flow
  *
  * A schema change needs a new [version] and a migration; Room writes each version's schema to
  * `app/schemas/`, which is kept in git.
+ *
+ * Versions: 1 (v0.2.0) the rating and the attempts. 2 (v0.4.0) adds the saved daily, weekly and
+ * monthly counts ([PeriodCountEntity], [CountsBasisEntity]); the migration only adds the empty
+ * tables, and the repository fills them from the attempts the first time they are needed.
  */
-@Database(entities = [PlayerRatingEntity::class, AttemptEntity::class], version = 1, exportSchema = true)
+@Database(
+    entities = [PlayerRatingEntity::class, AttemptEntity::class, PeriodCountEntity::class, CountsBasisEntity::class],
+    version = 2,
+    exportSchema = true,
+    autoMigrations = [AutoMigration(from = 1, to = 2)],
+)
 abstract class ProgressDatabase : RoomDatabase() {
 
     abstract fun dao(): ProgressDao
@@ -80,4 +90,29 @@ interface ProgressDao {
 
     @Query("DELETE FROM attempts")
     suspend fun deleteAttempts()
+
+    @Query("SELECT * FROM period_counts ORDER BY kind, period")
+    suspend fun periodCounts(): List<PeriodCountEntity>
+
+    @Query("SELECT * FROM period_counts ORDER BY kind, period")
+    fun periodCountsFlow(): Flow<List<PeriodCountEntity>>
+
+    /** Adds [delta] to an existing count; returns how many rows it changed (0 or 1). */
+    @Query("UPDATE period_counts SET puzzles = puzzles + :delta WHERE kind = :kind AND period = :period")
+    suspend fun addToCount(kind: String, period: String, delta: Int): Int
+
+    @Insert
+    suspend fun insertCounts(rows: List<PeriodCountEntity>)
+
+    @Query("DELETE FROM period_counts WHERE puzzles <= 0")
+    suspend fun deleteEmptyCounts()
+
+    @Query("DELETE FROM period_counts")
+    suspend fun deleteCounts()
+
+    @Query("SELECT * FROM period_counts_basis WHERE id = ${CountsBasisEntity.SINGLE_ROW}")
+    suspend fun countsBasis(): CountsBasisEntity?
+
+    @Upsert
+    suspend fun setCountsBasis(basis: CountsBasisEntity)
 }

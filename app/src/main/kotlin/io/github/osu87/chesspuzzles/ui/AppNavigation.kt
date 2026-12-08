@@ -25,6 +25,8 @@ import io.github.osu87.chesspuzzles.ui.puzzle.PuzzleScreen
 import io.github.osu87.chesspuzzles.ui.puzzle.PuzzleViewModel
 import io.github.osu87.chesspuzzles.ui.review.ReviewListScreen
 import io.github.osu87.chesspuzzles.ui.settings.SettingsScreen
+import io.github.osu87.chesspuzzles.ui.stats.StatsScreen
+import io.github.osu87.chesspuzzles.ui.stats.StatsViewModel
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
@@ -57,6 +59,10 @@ object Routes {
     @Serializable
     data class ReviewPuzzles(val startWith: String? = null)
 
+    /** The statistics. */
+    @Serializable
+    data object Statistics
+
     /** Debug builds only. */
     @Serializable
     data object BoardDemo
@@ -64,7 +70,7 @@ object Routes {
 
 /**
  * The whole app: Home, rated puzzles, the theme and opening list and its puzzles, the review list
- * and its puzzles, Settings, and in debug builds the board demo. While reviews are switched off
+ * and its puzzles, the statistics, Settings, and in debug builds the board demo. While reviews are switched off
  * the review destinations close themselves, so none can be shown.
  */
 @Composable
@@ -91,6 +97,7 @@ fun ChessPuzzlesAppUi() {
                 onPlay = { navController.navigate(Routes.Puzzle) { launchSingleTop = true } },
                 onPractice = { navController.navigate(Routes.Practice) { launchSingleTop = true } },
                 onReview = { navController.navigate(Routes.ReviewList) { launchSingleTop = true } },
+                onStatistics = { navController.navigate(Routes.Statistics) { launchSingleTop = true } },
                 onSettings = { navController.navigate(Routes.Settings) { launchSingleTop = true } },
                 onRetry = container.puzzleDatabase::start,
             )
@@ -161,6 +168,26 @@ fun ChessPuzzlesAppUi() {
                 PuzzleScreen(viewModel, settings, mode = PuzzleMode.Review, onBack = { navController.popBackStack() })
             }
         }
+        composable<Routes.Statistics> {
+            val viewModel = viewModel {
+                StatsViewModel(
+                    attempts = container.progress.attempts,
+                    savedCounts = container.progress.periodCounts,
+                    rating = container.progress.rating,
+                    refreshCounts = container.progress::refreshCounts,
+                )
+            }
+            val state by viewModel.state.collectAsStateWithLifecycle()
+            StatsScreen(
+                state = state,
+                onPlay = {
+                    navController.navigate(Routes.Puzzle) {
+                        popUpTo(Routes.Home)
+                        launchSingleTop = true
+                    }
+                },
+            )
+        }
         composable<Routes.Settings> {
             SettingsScreen(
                 settings = settings,
@@ -169,6 +196,11 @@ fun ChessPuzzlesAppUi() {
                 onReviewsEnabled = { enabled -> container.appScope.launch { container.settings.setReviewsEnabled(enabled) } },
                 onBoardDemo = if (BuildConfig.DEBUG) {
                     { navController.navigate(Routes.BoardDemo) { launchSingleTop = true } }
+                } else {
+                    null
+                },
+                onSeedHistory = if (BuildConfig.DEBUG) {
+                    container::replaceWithMadeUpHistory
                 } else {
                     null
                 },

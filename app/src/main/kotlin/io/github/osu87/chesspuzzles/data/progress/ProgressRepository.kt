@@ -4,6 +4,8 @@ import androidx.room.withTransaction
 import io.github.osu87.chesspuzzles.core.model.PuzzleAttempt
 import io.github.osu87.chesspuzzles.core.model.PuzzleOrigin
 import io.github.osu87.chesspuzzles.core.rating.PlayerRating
+import io.github.osu87.chesspuzzles.core.stats.PeriodCounts
+import java.time.ZoneId
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOn
@@ -27,8 +29,18 @@ interface PlayerProgress {
  * The stored history always explains the stored rating: every rating change is written in the same
  * transaction as the attempt that caused it, and that attempt's `playerRatingAfter` is the new
  * rating.
+ *
+ * The saved daily, weekly and monthly counts ([periodCounts]) always equal a rebuild from the
+ * attempts in the phone's time zone: every write that adds or changes an attempt changes them in
+ * the same transaction, and when they were saved for another time zone (or not yet saved, right
+ * after the upgrade to database version 2) that write rebuilds them instead. See [SavedCounts].
+ *
+ * @param zone The phone's time zone, read at every write; tests pass a fixed one.
  */
-class ProgressRepository(private val database: ProgressDatabase) : AttemptRecorder, PlayerProgress {
+class ProgressRepository(
+    private val database: ProgressDatabase,
+    private val zone: () -> ZoneId = { ZoneId.systemDefault() },
+) : AttemptRecorder, PlayerProgress {
 
     private val dao = database.dao()
 
@@ -53,6 +65,23 @@ class ProgressRepository(private val database: ProgressDatabase) : AttemptRecord
     fun attempts(origin: PuzzleOrigin): Flow<List<PuzzleAttempt>> =
         dao.attemptsByOriginFlow(ProgressCodes.code(origin)).map { rows -> rows.map { it.toModel() } }
 
+    /**
+     * The saved counts of puzzles done per day, week and month. They may be for an old time zone
+     * until the next write or [refreshCounts].
+     */
+    val periodCounts: Flow<PeriodCounts> = dao.periodCountsFlow().map { SavedCounts.fromRows(it) }
+
+    /** The saved counts now: see [periodCounts]. */
+    suspend fun currentPeriodCounts(): PeriodCounts = SavedCounts.fromRows(dao.periodCounts())
+
+    /** Rebuilds the saved counts if they were saved for another time zone, or never. */
+    suspend fun refreshCounts() {
+        database.withTransaction {
+            val basis = CountsBasis(zone())
+            if (!basis.matches(dao.countsBasis())) rebuildCounts(basis)
+        }
+    }
+
     override suspend fun currentRating(): PlayerRating = dao.rating()?.toModel() ?: PlayerRating.NEW_PLAYER
 
     override suspend fun seenPuzzleIds(): Set<String> = dao.seenPuzzleIds().toHashSet()
@@ -66,21 +95,29 @@ class ProgressRepository(private val database: ProgressDatabase) : AttemptRecord
     override suspend fun recordResult(decided: DecidedResult): RecordedResult = record(decided)
 
     /**
-     * [recordResult], with a hook that runs inside the transaction after the attempt is written and
-     * before the rating is: tests throw from it to check that nothing is then kept.
+     * [recordResult], with a hook that runs inside the transaction after the attempt and the saved
+     * counts are written and before the rating is: tests throw from it to check that nothing is
+     * then kept.
      */
     internal suspend fun record(decided: DecidedResult, afterAttemptWritten: suspend () -> Unit = {}): RecordedResult =
         database.withTransaction {
             val before = currentRating()
             val after = AttemptRecording.ratingAfter(before, decided)
-            val id = dao.insertAttempt(AttemptEntity.of(AttemptRecording.attempt(decided, after)))
+            val attempt = AttemptRecording.attempt(decided, after)
+            val id = dao.insertAttempt(AttemptEntity.of(attempt))
+            keepCounts(removed = null, added = attempt)
             afterAttemptWritten()
             dao.setRating(PlayerRatingEntity.of(after))
             RecordedResult(id, before, after)
         }
 
     override suspend fun finishAttempt(attemptId: Long, finish: AttemptFinish) {
-        dao.finishAttempt(attemptId, finish.tries, finish.hintUsed, finish.solutionShown, finish.completedAtEpochMs)
+        database.withTransaction {
+            val before = dao.attempt(attemptId)?.toModel() ?: return@withTransaction
+            dao.finishAttempt(attemptId, finish.tries, finish.hintUsed, finish.solutionShown, finish.completedAtEpochMs)
+            // Finishing moves the completion time, which may now fall on another day.
+            keepCounts(removed = before, added = AttemptRecording.finished(before, finish))
+        }
     }
 
     /**
@@ -93,6 +130,33 @@ class ProgressRepository(private val database: ProgressDatabase) : AttemptRecord
             dao.deleteRating()
             dao.insertAttempts(attempts.map { AttemptEntity.of(it) })
             dao.setRating(PlayerRatingEntity.of(rating))
+            rebuildCounts(CountsBasis(zone()))
         }
+    }
+
+    /**
+     * Inside a write transaction, after the attempt rows are written: changes the saved counts by
+     * [removed] → [added], or rebuilds them when they were saved for another basis.
+     */
+    private suspend fun keepCounts(removed: PuzzleAttempt?, added: PuzzleAttempt?) {
+        val basis = CountsBasis(zone())
+        if (!basis.matches(dao.countsBasis())) {
+            rebuildCounts(basis)
+            return
+        }
+        for (change in SavedCounts.changes(removed, added, basis)) {
+            val changed = dao.addToCount(change.kind.code, change.period, change.delta)
+            if (changed == 0 && change.delta > 0) {
+                dao.insertCounts(listOf(PeriodCountEntity(change.kind.code, change.period, change.delta)))
+            }
+        }
+        dao.deleteEmptyCounts()
+    }
+
+    /** Inside a transaction: replaces the saved counts with a rebuild from every attempt. */
+    private suspend fun rebuildCounts(basis: CountsBasis) {
+        dao.deleteCounts()
+        dao.insertCounts(SavedCounts.rows(SavedCounts.rebuild(allAttempts(), basis)))
+        dao.setCountsBasis(basis.toEntity())
     }
 }
