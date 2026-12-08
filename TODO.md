@@ -104,7 +104,8 @@ item in it is done. See [CLAUDE.md](CLAUDE.md) for the puzzle data and technical
   - **Decided**: Stockfish runs on the phone inside the app (works offline, shows best moves and evaluation)
   - **Decided (confirmed 2026-12-08)**: the analysis board opens on the position the player first saw (after the opponent's first move)
   - **Proposed**: an "Analyse with Stockfish" button appears once a puzzle is finished (solved, or its solution shown). The analysis board is turned to the player's side, and can step back to the position before the opponent's move. Analysing never changes the rating or the recorded attempt
-  - **Proposed**: Stockfish runs with 2 threads and 64 MB of hash (never more than 4 and 128), shows the best line only, and each search stops at depth 22 (a few seconds on a phone), so an engine left alone stops by itself. It runs only while the analysis screen is on screen: leaving it, or pressing Home, quits it
+  - **Decided (confirmed 2026-12-08)**: Stockfish runs with 2 threads and 64 MB of hash, and each search stops at depth 22
+  - **Proposed**: the engine settings never go above 4 threads and 128 MB, and only the best line is shown. Depth 22 takes about 4 seconds on the emulator (not measured on a phone), and a fixed depth means an engine left alone stops by itself. It runs only while the analysis screen is on screen: leaving it, or pressing Home, quits it
   - **Decided (confirmed 2026-12-08)**: a forced mate is shown as "Mate in 3 for White" or "for Black"
   - **Proposed**: the evaluation is from White's point of view: pawns to one decimal (`+1.2`), and an evaluation bar beside the board with White's share at White's end
   - **Decided (confirmed 2026-12-08)**: moves the player makes on the board form one side line at a time
