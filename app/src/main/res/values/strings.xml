@@ -241,6 +241,48 @@
     <string name="about_license">Licence: %1$s</string>
     <string name="about_license_missing">This licence text could not be read.</string>
     <string name="settings_board_demo">Board demo (debug builds only)</string>
+    <!-- Backups (Settings) -->
+    <string name="settings_section_backup">Backup</string>
+    <string name="backup_detail">If the phone\'s own backup is on, your progress and settings are backed up with it. You can also save them to a file of your own and load it back later, on this phone or another.</string>
+    <string name="backup_export">Save progress to a file</string>
+    <string name="backup_import">Load progress from a file</string>
+    <string name="backup_put_back">Put back the progress from before the last load</string>
+    <string name="backup_working">Working…</string>
+    <string name="backup_import_title">Replace your progress?</string>
+    <string name="backup_put_back_title">Put back your earlier progress?</string>
+    <!-- For example "The file has 362 puzzles and a rating of 1700, saved on 8 Dec 2026, 10:15." -->
+    <plurals name="backup_import_file">
+        <item quantity="one">The file has %1$d puzzle and a rating of %2$s, saved on %3$s.</item>
+        <item quantity="other">The file has %1$d puzzles and a rating of %2$s, saved on %3$s.</item>
+    </plurals>
+    <!-- For example "Loading it replaces your current progress (rating 1523, 120 puzzles) and your settings." -->
+    <plurals name="backup_import_replaces">
+        <item quantity="one">Loading it replaces your current progress (rating %1$s, %2$d puzzle) and your settings.</item>
+        <item quantity="other">Loading it replaces your current progress (rating %1$s, %2$d puzzles) and your settings.</item>
+    </plurals>
+    <string name="backup_import_safety">A safety copy of your current progress is kept on this phone first, and Settings can put it back.</string>
+    <string name="backup_import_go">Replace</string>
+    <string name="backup_cancel">Cancel</string>
+    <string name="backup_ok">OK</string>
+    <string name="backup_exported_title">Progress saved</string>
+    <plurals name="backup_exported">
+        <item quantity="one">Saved %1$d puzzle, your rating and your settings to the file.</item>
+        <item quantity="other">Saved %1$d puzzles, your rating and your settings to the file.</item>
+    </plurals>
+    <string name="backup_imported_title">Progress loaded</string>
+    <plurals name="backup_imported">
+        <item quantity="one">Loaded %1$d puzzle and a rating of %2$s. Your earlier progress is kept as a safety copy on this phone.</item>
+        <item quantity="other">Loaded %1$d puzzles and a rating of %2$s. Your earlier progress is kept as a safety copy on this phone.</item>
+    </plurals>
+    <string name="backup_export_failed_title">Couldn\'t save the file</string>
+    <string name="backup_export_failed">The file couldn\'t be written: %1$s</string>
+    <string name="backup_load_failed_title">Couldn\'t load the file</string>
+    <string name="backup_wrong_format">This isn\'t a Chess Puzzles progress file. Your progress has not been changed.</string>
+    <string name="backup_newer_version">This file was saved by a newer version of the app. Update the app, then load it again. Your progress has not been changed.</string>
+    <string name="backup_damaged">This file is damaged and can\'t be loaded (%1$s). Your progress has not been changed.</string>
+    <string name="backup_too_large">This file is too large to be a progress file. Your progress has not been changed.</string>
+    <string name="backup_unreadable">The file couldn\'t be read (%1$s). Your progress has not been changed.</string>
+    <string name="backup_import_failed">Loading failed (%1$s). Your progress has not been changed.</string>
     <string name="settings_seed_history">Replace progress with a made-up history (debug builds only)</string>
     <string name="settings_seed_history_confirm">This deletes your rating and every puzzle done, and puts a made-up history of a few hundred puzzles in their place.</string>
     <string name="settings_seed_history_go">Replace</string>

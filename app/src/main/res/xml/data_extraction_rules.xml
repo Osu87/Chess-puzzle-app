@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Auto Backup (cloud-backup) and moving to a new phone (device-transfer) on Android 12 and later
+    (android:dataExtractionRules). Android 6 to 11 read backup_rules.xml: keep the lists the same,
+    and see there why each file is listed.
+-->
+<data-extraction-rules>
+    <cloud-backup>
+        <include domain="database" path="progress.db" />
+        <include domain="file" path="datastore/settings.preferences_pb" />
+    </cloud-backup>
+    <device-transfer>
+        <include domain="database" path="progress.db" />
+        <include domain="file" path="datastore/settings.preferences_pb" />
+    </device-transfer>
+</data-extraction-rules>

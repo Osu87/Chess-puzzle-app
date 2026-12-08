@@ -23,7 +23,9 @@ milestone by milestone, and treat each item's "Done when" line as the test for f
   analysis board after a puzzle, `AnalysisMoves` for the puzzle line and the player's side line),
   `ui.feedback` (move and capture sounds with `SoundPool`, and haptic feedback), `ui.about` (the
   About screen, built from `assets/pieces/index.json` and `assets/sounds/index.json`, and the
-  licence texts in `assets/licenses/`), `ui.theme` (light/dark, accent colours, Material You).
+  licence texts in `assets/licenses/`), `ui.theme` (light/dark, accent colours, Material You),
+  `data.backup` (`ProgressBackups`: export and import files in `core.backup.ProgressExportFormat`,
+  and the safety copy written before an import; the Settings part is `ui.settings.BackupSection`).
   Read a package's KDoc before changing or reusing it.
 - Every board takes its look from the settings: pass `pieceSet = settings.pieceSet()` and
   `theme = settings.boardTheme()` (`ui.settings.BoardLook`) to each `ChessBoard`. Board themes are
@@ -41,6 +43,21 @@ milestone by milestone, and treat each item's "Done when" line as the test for f
   Every write that adds or changes an attempt must go through `ProgressRepository`, which updates
   the counts in the same transaction, or rebuilds them when the zone changed. A schema change
   needs a version bump, a migration and a test in `ProgressMigrationTest`; `app/schemas/` is in git.
+- Backups (v0.7.0): Auto Backup takes only `databases/progress.db` (Android adds its `-wal` by
+  itself: don't list it, or it is backed up twice) and `files/datastore/settings.preferences_pb`,
+  listed in `res/xml/backup_rules.xml` (Android 6-11) and `res/xml/data_extraction_rules.xml`
+  (12+, cloud and device transfer): keep the two the same, and add any new file the player would
+  miss. Import replaces through `ProgressRepository.replaceAll`, after a safety copy in
+  `files/backups/`. The settings' names in an export file are their DataStore keys: never rename one.
+- To check Auto Backup on the emulator: Backup Manager is off there and uses Google's transport.
+  Note both (`adb shell bmgr enabled`, `adb shell bmgr list transports`), then
+  `bmgr enable true`, `bmgr transport com.android.localtransport/.LocalTransport`,
+  `bmgr backupnow io.github.osu87.chesspuzzles`, `pm clear io.github.osu87.chesspuzzles`,
+  `bmgr restore 1 io.github.osu87.chesspuzzles` (1 is the local set from `bmgr list sets`), or
+  uninstall and `installDebug` (restored at install). `adb shell setprop
+  log.tag.BackupXmlParserLogging VERBOSE` logs which files the rules pick. Afterwards put the
+  transport back (`bmgr transport com.google.android.gms/.backup.BackupTransportService`) and
+  `bmgr enable false`. Don't change the emulator's Google account.
 - Debug builds have Settings > "Replace progress with a made-up history" (`MadeUpHistory`), to see
   the statistics with months of data on an emulator. It deletes the progress on that device.
 - A tag is a `PracticeTag(kind, name)`: the puzzle database's `tags` table is unique on (kind,

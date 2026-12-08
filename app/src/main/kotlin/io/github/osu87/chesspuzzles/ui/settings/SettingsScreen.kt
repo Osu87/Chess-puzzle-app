@@ -100,6 +100,7 @@ object SettingsTestTags {
  * @param onBoardDemo Opens the board demo, or null to leave it out (release builds).
  * @param onSeedHistory Replaces all progress with a made-up history, after asking; null to leave
  *   it out (release builds).
+ * @param backup The backup part (export and import, see [BackupSection]); null to leave it out.
  */
 @Composable
 fun SettingsScreen(
@@ -109,6 +110,7 @@ fun SettingsScreen(
     onBoardDemo: (() -> Unit)?,
     modifier: Modifier = Modifier,
     onSeedHistory: (suspend () -> Unit)? = null,
+    backup: (@Composable () -> Unit)? = null,
 ) {
     Scaffold(modifier = modifier.fillMaxSize()) { innerPadding ->
         Column(
@@ -184,6 +186,11 @@ fun SettingsScreen(
                 onChange = { onChange(SettingChange.ReviewsEnabled(it)) },
                 tag = SettingsTestTags.Reviews,
             )
+
+            if (backup != null) {
+                SectionHeading(R.string.settings_section_backup)
+                backup()
+            }
 
             HorizontalDivider(Modifier.padding(vertical = 12.dp))
             OutlinedButton(

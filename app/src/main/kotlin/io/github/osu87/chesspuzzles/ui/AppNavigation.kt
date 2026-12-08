@@ -31,6 +31,8 @@ import io.github.osu87.chesspuzzles.ui.puzzle.PuzzleScreen
 import io.github.osu87.chesspuzzles.ui.puzzle.PuzzleViewModel
 import io.github.osu87.chesspuzzles.ui.review.ReviewListScreen
 import io.github.osu87.chesspuzzles.ui.feedback.ProvideMoveSounds
+import io.github.osu87.chesspuzzles.ui.settings.BackupSection
+import io.github.osu87.chesspuzzles.ui.settings.BackupViewModel
 import io.github.osu87.chesspuzzles.ui.settings.SettingsScreen
 import io.github.osu87.chesspuzzles.ui.settings.boardTheme
 import io.github.osu87.chesspuzzles.ui.stats.StatsScreen
@@ -237,7 +239,9 @@ fun ChessPuzzlesAppUi(initialSettings: Settings = SettingsRepository.DEFAULTS) {
                 AnalysisScreen(viewModel, settings, onBack = { navController.popBackStack() })
             }
             composable<Routes.Settings> {
+                val backupViewModel = viewModel { BackupViewModel(container.backups, container.appScope) }
                 SettingsScreen(
+                    backup = { BackupSection(backupViewModel) },
                     settings = settings,
                     onChange = { change -> container.appScope.launch { container.settings.apply(change) } },
                     onAbout = { navController.navigate(Routes.About) { launchSingleTop = true } },

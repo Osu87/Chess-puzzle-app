@@ -198,6 +198,54 @@ class SettingsRepositoryTest {
     }
 
     @Test
+    fun `settings go into an export file and come back from it`() {
+        val wanted = Settings(
+            showCoordinates = false, animatePieces = false, reviewsEnabled = false, boardThemeId = "wood",
+            pieceSetId = "fantasy", themeMode = ThemeMode.Dark, accent = AccentColor.Red, dynamicColor = true,
+            sounds = true, vibration = true, graphAxis = GraphAxis.Dates,
+        )
+        val first = repository()
+        val map = runBlocking {
+            first.apply(SettingChange.ShowCoordinates(false))
+            first.apply(SettingChange.AnimatePieces(false))
+            first.apply(SettingChange.ReviewsEnabled(false))
+            first.apply(SettingChange.BoardTheme("wood"))
+            first.apply(SettingChange.PieceSet("fantasy"))
+            first.apply(SettingChange.Mode(ThemeMode.Dark))
+            first.apply(SettingChange.Accent(AccentColor.Red))
+            first.apply(SettingChange.DynamicColor(true))
+            first.apply(SettingChange.Sounds(true))
+            first.apply(SettingChange.Vibration(true))
+            first.apply(SettingChange.RatingGraphAxis(GraphAxis.Dates))
+            first.toExportMap()
+        }
+        assertEquals(wanted, first.current())
+        assertEquals(11, map.size)
+        assertEquals("dates", map["graph_axis"])
+        assertEquals("false", map["show_coordinates"])
+        runBlocking { first.resetAll() }
+        assertEquals(Settings(), first.current())
+        runBlocking { first.restoreFromExportMap(map) }
+        assertEquals(wanted, first.current())
+    }
+
+    @Test
+    fun `unknown names and values in an export file are skipped`() {
+        val repository = repository()
+        runBlocking {
+            repository.setSounds(true)
+            repository.restoreFromExportMap(
+                mapOf(
+                    "board_theme" to "marble", "accent" to "blue", "sounds" to "maybe", "graph_axis" to "weeks",
+                    "boardCoordinates" to "false", "show_coordinates" to "TRUE",
+                ),
+            )
+        }
+        // Only the accent was a known name with a known value; the rest keep their values.
+        assertEquals(Settings(sounds = true, accent = AccentColor.Blue), repository.current())
+    }
+
+    @Test
     fun `the rating graph starts on puzzles and remembers dates`() {
         val repository = repository()
         assertEquals(GraphAxis.Puzzles, repository.current().graphAxis)

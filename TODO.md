@@ -142,11 +142,17 @@ item in it is done. See [CLAUDE.md](CLAUDE.md) for the puzzle data and technical
 
 ## v0.7.0 Backups
 
-- [ ] Android Auto Backup: progress is copied to Google Drive automatically and restored on a new phone (leave the puzzle database out)
+- [x] Android Auto Backup: progress is copied to Google Drive automatically and restored on a new phone (leave the puzzle database out)
   - Done when: `adb shell bmgr` backup and restore on an emulator brings the progress back
-- [ ] Export and import: a button to save progress to a file, and to load it back in
+  - **Proposed**: Auto Backup and moving to a new phone take only the progress database and the settings; everything else (the puzzle database, the import safety copy, caches) is left out and rebuilt
+  - Checked on the emulator with the local transport (2026-12-08): back up, clear the app's data, restore; and uninstall, reinstall (restored at install). Rating, every attempt and the settings came back, and the puzzle database was copied again from the assets
+  - **Owner only**: a real backup to Google Drive and a restore on a new phone, which need a Google account
+- [x] Export and import: a button to save progress to a file, and to load it back in
   - **Decided**: keep both backup methods. The export file is JSON, so it is readable
   - **Decided**: the file has a format version number, so older exports still load. Importing asks first, saves the current progress to a safety-copy file, then replaces the progress with the imported file
+  - **Proposed**: Settings > Backup has "Save progress to a file" and "Load progress from a file" (the phone's own file picker, so no storage permission). The file also holds the settings, and loading puts them back too; the question before loading says so
+  - **Proposed**: the safety copy is one file in the app's private storage (`files/backups/before-import.json`), replaced at each load and left out of Auto Backup. Settings then offers "Put back the progress from before the last load" (which asks first too)
+  - **Proposed**: the picker offers every file, not only `.json` ones (files from cloud storage are often not marked as JSON); a file that isn't an export gets a clear message and changes nothing
   - Done when: export, clear the app's data, import, and every statistic matches
 
 ## v0.8.0 Downloadable puzzle packs

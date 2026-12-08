@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Auto Backup on Android 6 to 11 (android:fullBackupContent). Android 12 and later read
+    data_extraction_rules.xml instead: keep the two lists the same.
+
+    Only what is listed here is backed up:
+    - the progress database. Room keeps it in WAL mode, so recent changes (often all of them) may
+      still be in progress.db-wal. Android adds the -wal and -journal files of a listed database
+      by itself (checked with `adb shell setprop log.tag.BackupXmlParserLogging VERBOSE`), so a
+      restored database is complete. Don't list progress.db-wal as well: it is then backed up
+      twice. progress.db-shm is only an index SQLite rebuilds, so it is left out.
+    - the settings (DataStore). Its .tmp file is left out: it only exists while a write is going on.
+    Not backed up: the puzzle database (in noBackupFilesDir, copied again from the assets), the
+    safety copy from the last import (files/backups), caches.
+-->
+<full-backup-content>
+    <include domain="database" path="progress.db" />
+    <include domain="file" path="datastore/settings.preferences_pb" />
+</full-backup-content>

@@ -3,6 +3,7 @@ package io.github.osu87.chesspuzzles
 import android.app.Application
 import android.content.Context
 import androidx.datastore.preferences.preferencesDataStore
+import io.github.osu87.chesspuzzles.data.backup.ProgressBackups
 import io.github.osu87.chesspuzzles.data.engine.AnalysisEngine
 import io.github.osu87.chesspuzzles.data.engine.StockfishEngine
 import io.github.osu87.chesspuzzles.data.engine.StockfishProcessFactory
@@ -57,6 +58,14 @@ class AppContainer(context: Context) {
 
     /** The player's rating and attempts, in the normal database folder (backed up). */
     val progress = ProgressRepository(ProgressDatabase.open(app))
+
+    /** Export and import of the progress, with the safety copy in the app's private files. */
+    val backups = ProgressBackups(
+        progress = progress,
+        settings = settings,
+        safetyCopy = ProgressBackups.safetyCopyIn(app.filesDir),
+        appVersion = BuildConfig.VERSION_NAME,
+    )
 
     /**
      * Every puzzle handed out in this app run, by rated play and practice alike, so that one

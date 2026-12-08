@@ -7,6 +7,7 @@ import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 
 /** Light, dark, or whatever the phone is set to. */
@@ -197,6 +198,49 @@ class SettingsRepository(
             is SettingChange.Sounds -> setSounds(change.on)
             is SettingChange.Vibration -> setVibration(change.on)
             is SettingChange.RatingGraphAxis -> setGraphAxis(change.axis)
+        }
+    }
+
+    /**
+     * The settings as name to value, for an export file. The names are the stored ones, which
+     * never change, and every setting is written, defaults included.
+     */
+    suspend fun toExportMap(): Map<String, String> {
+        val current = settings.first()
+        return mapOf(
+            SHOW_COORDINATES.name to current.showCoordinates.toString(),
+            ANIMATE_PIECES.name to current.animatePieces.toString(),
+            REVIEWS_ENABLED.name to current.reviewsEnabled.toString(),
+            BOARD_THEME.name to current.boardThemeId,
+            PIECE_SET.name to current.pieceSetId,
+            THEME_MODE.name to current.themeMode.key,
+            ACCENT.name to current.accent.key,
+            DYNAMIC_COLOR.name to current.dynamicColor.toString(),
+            SOUNDS.name to current.sounds.toString(),
+            VIBRATION.name to current.vibration.toString(),
+            GRAPH_AXIS.name to current.graphAxis.key,
+        )
+    }
+
+    /**
+     * Puts back settings read from an export file ([toExportMap]), in one write. A name or value it
+     * doesn't know is skipped, and a setting the file leaves out keeps its current value.
+     */
+    suspend fun restoreFromExportMap(values: Map<String, String>) {
+        fun flag(name: String): Boolean? = when (values[name]) {
+            "true" -> true
+            "false" -> false
+            else -> null
+        }
+        store.edit { prefs ->
+            for (key in listOf(SHOW_COORDINATES, ANIMATE_PIECES, REVIEWS_ENABLED, DYNAMIC_COLOR, SOUNDS, VIBRATION)) {
+                flag(key.name)?.let { prefs[key] = it }
+            }
+            values[BOARD_THEME.name]?.takeIf { it in boardThemeIds }?.let { prefs[BOARD_THEME] = it }
+            values[PIECE_SET.name]?.takeIf { it in pieceSetIds }?.let { prefs[PIECE_SET] = it }
+            ThemeMode.of(values[THEME_MODE.name])?.let { prefs[THEME_MODE] = it.key }
+            AccentColor.of(values[ACCENT.name])?.let { prefs[ACCENT] = it.key }
+            GraphAxis.of(values[GRAPH_AXIS.name])?.let { prefs[GRAPH_AXIS] = it.key }
         }
     }
 
