@@ -14,3 +14,21 @@ __pycache__/
 .idea/
 Thumbs.db
 desktop.ini
+
+# Gradle and Android build output
+.gradle/
+build/
+local.properties
+.kotlin/
+*.apk
+*.aab
+captures/
+.cxx/
+.externalNativeBuild/
+
+# Generated Stockfish binaries and their build cache (rebuilt by build_stockfish.py)
+app/src/main/jniLibs/
+stockfish-build/
+
+# Claude Code worktrees
+.claude/worktrees/

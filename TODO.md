@@ -15,12 +15,12 @@ item in it is done. See [CLAUDE.md](CLAUDE.md) for the puzzle data and technical
 
 ## v0.1.0 First playable build
 
-- [ ] Set up the Android project
+- [x] Set up the Android project
   - **Decided**: native Android, Kotlin with Jetpack Compose
   - **Decided**: app name "Chess Puzzles", package id `io.github.osu87.chesspuzzles` (permanent: changing it later makes it a different app), minimum Android 8.0 (API 26), target the latest stable API
   - **Decided**: chess rules (legal moves, check, mate, promotion) from the `chesslib` library rather than writing them. Confirm its licence (expected Apache 2.0) when adding it
   - Done when: `gradlew assembleDebug` and `gradlew test` pass, and the app opens on an emulator
-- [ ] Starter puzzle set, built into the app
+- [x] Starter puzzle set, built into the app
   - **Decided**: about 200,000 puzzles, the most popular ones within each rating band, so every level gets enough
   - **Decided**: an even split in 100-point rating bands, with everything below 500 in the first band and everything from 2,800 up in the last (25 bands, 8,000 puzzles each). Rank by popularity, then number of plays. Prefer puzzles with a rating deviation of 90 or less, and fall back to the rest if a band runs short
   - **Decided**: a script `build_starter_set.py` reads `data/lichess_puzzles.sqlite` and writes the starter database into the app's assets; the file stays out of git. Drop `daily_date`, and add a theme table so theme searches are fast

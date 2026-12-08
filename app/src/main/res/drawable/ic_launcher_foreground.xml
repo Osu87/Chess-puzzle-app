@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Launcher icon foreground: a pawn, kept inside the 66dp safe zone of the 108dp canvas.
+     Original artwork made for this app. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Head -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M54,26.5a9.5,9.5 0,1 1,0 19a9.5,9.5 0,1 1,0 -19z" />
+    <!-- Collar -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M44.5,46h19a2.5,2.5 0,0 1,0 5h-19a2.5,2.5 0,0 1,0 -5z" />
+    <!-- Body -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M48.5,51C49,60 45,66 40,71L68,71C63,66 59,60 59.5,51z" />
+    <!-- Base -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M37,71h34a3,3 0,0 1,3 3v3a3,3 0,0 1,-3 3h-34a3,3 0,0 1,-3 -3v-3a3,3 0,0 1,3 -3z" />
+</vector>

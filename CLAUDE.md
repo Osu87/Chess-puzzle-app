@@ -6,8 +6,12 @@ milestone by milestone, and treat each item's "Done when" line as the test for f
 
 ## Status
 
-- Repo: https://github.com/Osu87/Chess-puzzle-app (private). Only `build_sqlite.py`, `TODO.md`,
-  this file and `.gitignore` exist so far: no Android project yet.
+- Repo: https://github.com/Osu87/Chess-puzzle-app (private).
+- Layout: a Gradle project at the root with two modules. `:core` is plain Kotlin/JVM (package
+  `io.github.osu87.chesspuzzles.core`, tests on JUnit 5). `:app` is the Android app (package
+  `io.github.osu87.chesspuzzles`, tests on JUnit 4). Versions live in `gradle/libs.versions.toml`.
+  The data and build scripts (`build_sqlite.py`, `build_starter_set.py`, `build_stockfish.py`)
+  sit at the root.
 - Owner's decisions are marked **Decided** in TODO.md. Lines marked **Proposed** are defaults the
   owner has not confirmed yet: follow them, but don't present them as the owner's choice.
 - Items marked **Owner only** need the owner (testing on their phone, licence acceptance, hosting).
@@ -25,7 +29,28 @@ milestone by milestone, and treat each item's "Done when" line as the test for f
    uv run --no-project --with zstandard python -I build_sqlite.py data/lichess_db_puzzle.csv.zst data/lichess_puzzles.sqlite
    ```
 
-Table `puzzles` (indexes on `puzzle_id` and `rating`):
+3. Build the starter set that ships in the app (about 25 seconds):
+
+   ```
+   uv run --no-project python -I build_starter_set.py
+   ```
+
+   It writes `app/src/main/assets/starter_puzzles.sqlite` (53.6 MB, gitignored: a fresh clone has
+   no puzzles in the app until this is run) and refreshes
+   `core/src/test/resources/starter_set_tags.json` (committed). `--verify <file>` checks a built
+   file.
+
+Starter database (`PRAGMA user_version` = 1): 200,000 puzzles, 8,000 in each of 25 rating bands.
+Tables `puzzles` (as below, plus `id` in rating order; no `daily_date`; `game_url` is stored without
+the `https://lichess.org/` prefix; `opening_tags` is `''` when there are none), `tags` (themes and
+openings; an opening's `family` is its family tag, and a family's own row has `family` = `name`),
+`puzzle_tags` (`tag_id`, `rating`, `puzzle_rowid`) and `meta`. `opening_tags` is always the family
+followed by one variation. Take the family from `tags.family`, never from the name: family names
+can be prefixes of each other. Open the file read-only with plain `SQLiteDatabase`, never through
+Room and never in WAL mode. Android 8.0 has an old SQLite, so app queries can't use window
+functions.
+
+Source table `puzzles` in `data/lichess_puzzles.sqlite` (indexes on `puzzle_id` and `rating`):
 
 | Column | Notes |
 | --- | --- |
@@ -48,7 +73,8 @@ Set up on 2026-12-08 and checked: the emulator boots.
 
 - Android Studio 2026.2.3 in `C:\Program Files\Android\Android Studio`. Its bundled JDK (JBR,
   OpenJDK 25) is `JAVA_HOME`.
-- `ANDROID_HOME` is `%LOCALAPPDATA%\Android\Sdk`, with platform `android-37`, build-tools
+- `ANDROID_HOME` is `%LOCALAPPDATA%\Android\Sdk`, with platforms `android-37.0` and `android-37.2`
+  (added by hand on 2026-12-08: current Compose needs compileSdk 37.1 or later), build-tools
   36.0.0, platform-tools, the emulator, command-line tools 24.0, NDK r30 (`ndk;30.0.16248370`)
   and CMake 4.1.2 (with Ninja). The owner has accepted the SDK licence (`android-sdk-license`).
   The NDK was checked by building a C++ program for `arm64-v8a` and `x86_64` and running it on
@@ -62,7 +88,11 @@ Set up on 2026-12-08 and checked: the emulator boots.
   (`https://dl.google.com/android/repository/repository2-3.xml`): check that it uses
   `android-sdk-license` (any other licence is the owner's to accept), verify the SHA-1 from the
   list, and unpack it to `%ANDROID_HOME%\<name>\<version>`. That's how the NDK and CMake were
-  installed. `avdmanager` works.
+  installed. A platform also needs a `package.xml` before Gradle can see it: copy a sibling
+  platform's and change the path, api-level, extension-level and display name. `avdmanager` works.
+- Claude Code's shells may not have `JAVA_HOME` or `ANDROID_HOME` set. Set `JAVA_HOME` in the
+  command (`export JAVA_HOME="/c/Program Files/Android/Android Studio/jbr"`); `local.properties`
+  (gitignored) gives Gradle the SDK path.
 - Emulator: `Medium_Phone_API_37.0` (Android 17, API 37, x86_64, Google Play), accelerated by
   WHPX. Start it without a window, wait for boot, and stop it afterward:
 
@@ -82,14 +112,48 @@ Set up on 2026-12-08 and checked: the emulator boots.
 - Two separate databases. The puzzle database is read-only, shipped as an asset and left out of
   Auto Backup. The progress database (Room) holds the player's data and is backed up.
 - Stockfish runs on the device (**Decided**), talked to over UCI.
-  **Proposed**: a script builds Stockfish from source with the Android NDK for `arm64-v8a`
-  (phones) and `x86_64` (the emulator), and the app ships it as a native library so Android lets
-  it run. First check whether the official Stockfish releases include Android builds for both;
-  if they do, a script can download those instead. The NDK is installed either way.
+  **Proposed**: `build_stockfish.py` builds Stockfish from source with the Android NDK for
+  `arm64-v8a` (phones) and `x86_64` (the emulator), and the app ships it as a native library so
+  Android lets it run. The official releases were checked on 2026-12-08: they have Android builds
+  for ARM only, so both are built from source. Pinned to Stockfish 19 (`sf_19`) with its network
+  `nn-1a298aa575a0.nnue` embedded, which makes each binary about 100 MB.
+
+  ```
+  uv run --no-project python -I build_stockfish.py
+  ```
+
+  About 50 seconds from scratch. It writes `app/src/main/jniLibs/<abi>/libstockfish.so`
+  (gitignored) and keeps its cache in `stockfish-build/`. A correct build prints
+  `Nodes searched: 2497913` for `bench`. Stockfish 19 exits on an illegal move or a bad FEN, so
+  only send it positions checked by chesslib. The emulator can also run the `arm64-v8a` binary
+  through ARM translation: a useful check, but not a phone test.
+- chesslib 1.3.7 (Apache 2.0, from JitPack) gives the chess rules. It pulls in commons-lang3
+  (Apache 2.0).
+- `:core` is compiled against the Java 11 API so that nothing newer than Android 8.0 offers slips
+  in. `gradlew :app:lintDebug` catches calls to Android APIs newer than 26 in `:app`.
+- Room schemas are exported to `app/schemas/` and belong in git.
 - Keep chess logic, the Glicko-2 calculation, puzzle picking and the statistics in plain Kotlin
   with JVM unit tests, separate from the UI, so they can be tested without an emulator.
 - Generated files (the starter puzzle set, Stockfish binaries) stay out of git and are rebuilt by
   a script, the same way as the puzzle database.
+
+## Build and test
+
+From the repo root, with `JAVA_HOME` set (`.\gradlew.bat` in PowerShell):
+
+```
+./gradlew assembleDebug                  # build the debug app
+./gradlew test                           # unit tests in :core and :app, no emulator needed
+./gradlew installDebug                   # install on the running emulator or phone
+adb shell am start -n io.github.osu87.chesspuzzles/.MainActivity
+./gradlew connectedDebugAndroidTest      # instrumented tests; uninstalls the app afterward
+```
+
+- Never run two Gradle builds at once in the same folder. The daemon heap is 2 GB
+  (`gradle.properties`) because the emulator shares the PC's 16 GB.
+- compileSdk is 37.2 and targetSdk 37. `ndkVersion` in `app/build.gradle.kts` must match the
+  installed NDK.
+- On Windows, commit `gradlew` with `git add --chmod=+x gradlew` so it stays executable.
 
 ## Working rules
 

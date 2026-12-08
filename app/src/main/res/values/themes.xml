@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Window theme shown while the app starts. The screens themselves are themed in Compose
+         (ui/theme/Theme.kt). -->
+    <style name="Theme.ChessPuzzles" parent="android:Theme.Material.Light.NoActionBar" />
+</resources>

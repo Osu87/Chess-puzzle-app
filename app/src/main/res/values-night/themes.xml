@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Dark version of the start-up window theme, so the app doesn't flash white in dark mode. -->
+    <style name="Theme.ChessPuzzles" parent="android:Theme.Material.NoActionBar" />
+</resources>

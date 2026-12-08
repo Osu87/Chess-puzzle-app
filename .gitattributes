@@ -1,0 +1,5 @@
+# The Gradle wrapper scripts must keep their line endings on every platform:
+# gradlew is a POSIX shell script (LF), the .bat files are for Windows (CRLF).
+gradlew text eol=lf
+*.bat text eol=crlf
+*.jar binary

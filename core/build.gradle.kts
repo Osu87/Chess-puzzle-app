@@ -1,0 +1,37 @@
+import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+
+// Plain Kotlin/JVM library: chess logic, Glicko-2, puzzle picking and statistics.
+// No Android dependencies, so its tests run on the PC without an emulator.
+plugins {
+    `java-library`
+    alias(libs.plugins.kotlin.jvm)
+}
+
+java {
+    sourceCompatibility = JavaVersion.VERSION_11
+    targetCompatibility = JavaVersion.VERSION_11
+}
+
+kotlin {
+    compilerOptions {
+        jvmTarget = JvmTarget.JVM_11
+        // Compile against the Java 11 API, not the newer JDK that runs Gradle. Otherwise calls such
+        // as list.removeFirst() or list.reversed() silently bind to Java 21 methods, which pass the
+        // tests here and then crash on Android versions that don't have them.
+        freeCompilerArgs.add("-Xjdk-release=11")
+    }
+}
+
+dependencies {
+    // Chess rules: legal moves, check, mate, promotion. Exposed to :app.
+    api(libs.chesslib)
+
+    testImplementation(libs.kotlin.test.junit5)
+    testImplementation(platform(libs.junit5.bom))
+    testImplementation(libs.junit5.jupiter)
+    testRuntimeOnly(libs.junit5.platform.launcher)
+}
+
+tasks.test {
+    useJUnitPlatform()
+}
