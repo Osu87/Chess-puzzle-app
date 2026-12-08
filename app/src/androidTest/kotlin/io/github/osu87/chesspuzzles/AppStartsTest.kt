@@ -50,7 +50,9 @@ class AppStartsTest {
 
     @Test
     fun settingsAreReachableFromHome() {
-        // Home grows when the puzzles are ready (Play, themes, review), which moves Settings: wait for that.
+        // Home grows when the puzzles are ready (Play, themes, review), which moves Settings: wait for
+        // that. Play only appears together with the rating and the review button (HomeScreen), so
+        // once it is there nothing on Home moves any more.
         composeRule.waitUntil(60_000) {
             composeRule.onAllNodesWithTag(HomeTestTags.Play).fetchSemanticsNodes().isNotEmpty()
         }

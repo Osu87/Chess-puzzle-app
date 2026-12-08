@@ -23,6 +23,7 @@ import io.github.osu87.chesspuzzles.ui.about.AboutScreen
 import io.github.osu87.chesspuzzles.ui.about.LicenseScreen
 import io.github.osu87.chesspuzzles.ui.analysis.AnalysisScreen
 import io.github.osu87.chesspuzzles.ui.analysis.AnalysisViewModel
+import io.github.osu87.chesspuzzles.ui.home.HomeData
 import io.github.osu87.chesspuzzles.ui.home.HomeScreen
 import io.github.osu87.chesspuzzles.ui.practice.PracticeScreen
 import io.github.osu87.chesspuzzles.ui.practice.PracticeViewModel
@@ -112,18 +113,18 @@ fun ChessPuzzlesAppUi(initialSettings: Settings = SettingsRepository.DEFAULTS) {
         NavHost(navController = navController, startDestination = Routes.Home) {
             composable<Routes.Home> {
                 val status by container.puzzleDatabase.status.collectAsStateWithLifecycle()
-                val rating by container.progress.rating.collectAsStateWithLifecycle(initialValue = null)
-                // Null until the real setting is read, so the review button never flashes up while off.
-                val reviewCountFlow = remember {
-                    combine(container.settings.settings, container.progress.reviewItems) { current, items ->
-                        if (current.reviewsEnabled) items.size else null
+                // Null until the rating, the setting and the list are all read, so Home appears in
+                // one piece (and the review button never flashes up while reviews are off).
+                val homeFlow = remember {
+                    combine(container.progress.rating, container.settings.settings, container.progress.reviewItems) {
+                            rating, current, items ->
+                        HomeData(rating, if (current.reviewsEnabled) items.size else null)
                     }
                 }
-                val reviewCount by reviewCountFlow.collectAsStateWithLifecycle(initialValue = null)
+                val home by homeFlow.collectAsStateWithLifecycle(initialValue = null)
                 HomeScreen(
                     databaseStatus = status,
-                    rating = rating,
-                    reviewCount = reviewCount,
+                    home = home,
                     onPlay = { navController.navigate(Routes.Puzzle) { launchSingleTop = true } },
                     onPractice = { navController.navigate(Routes.Practice) { launchSingleTop = true } },
                     onReview = { navController.navigate(Routes.ReviewList) { launchSingleTop = true } },

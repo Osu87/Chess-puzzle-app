@@ -49,17 +49,18 @@ object HomeTestTags {
  * The first screen: the app's name, the player's rating, and the ways to play: rated puzzles
  * (the main button), themes and openings, and the review of failed puzzles with how many are
  * waiting. While the first launch copies the puzzles it says so instead. Statistics and
- * Settings are always there.
+ * Settings are always there once [home] is read.
  *
- * @param rating The player's rating, or null while it is being read.
- * @param reviewCount How many puzzles wait on the review list, or null to show no review button
- *   at all (reviews are switched off, or the list is still being read).
+ * Only the app's name is shown until [home] is read (a few milliseconds), and then everything at
+ * once: if the rating and the review button arrived one by one, the buttons below them would jump
+ * just as the player (or a test) taps one.
+ *
+ * @param home The rating and review count, or null while they are being read.
  */
 @Composable
 fun HomeScreen(
     databaseStatus: PuzzleDatabaseProvider.Status,
-    rating: PlayerRating?,
-    reviewCount: Int?,
+    home: HomeData?,
     onPlay: () -> Unit,
     onPractice: () -> Unit,
     onReview: () -> Unit,
@@ -83,7 +84,9 @@ fun HomeScreen(
                 style = MaterialTheme.typography.headlineLarge,
                 textAlign = TextAlign.Center,
             )
-            if (rating != null) RatingBlock(rating)
+            if (home == null) return@Column
+            val reviewCount = home.reviewCount
+            RatingBlock(home.rating)
             val buttonModifier = Modifier.widthIn(max = 320.dp).fillMaxWidth()
             when (databaseStatus) {
                 PuzzleDatabaseProvider.Status.Preparing -> Row(
@@ -157,6 +160,14 @@ fun HomeScreen(
         }
     }
 }
+
+/**
+ * What Home shows besides the buttons, read from the progress database and the settings.
+ *
+ * @property reviewCount How many puzzles wait on the review list, or null to show no review
+ *   button at all (reviews are switched off).
+ */
+data class HomeData(val rating: PlayerRating, val reviewCount: Int?)
 
 @Composable
 private fun RatingBlock(rating: PlayerRating) {
