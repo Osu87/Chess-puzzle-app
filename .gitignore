@@ -1,0 +1,16 @@
+# Puzzle data: the Lichess export and the built SQLite database are far too large for GitHub
+data/
+*.sqlite
+*.sqlite.building
+*.zst
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+
+# Editors and OS
+.vscode/
+.idea/
+Thumbs.db
+desktop.ini
