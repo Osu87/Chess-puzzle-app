@@ -17,6 +17,8 @@ import io.github.osu87.chesspuzzles.appContainer
 import io.github.osu87.chesspuzzles.data.puzzles.PracticeTag
 import io.github.osu87.chesspuzzles.data.puzzles.TagKind
 import io.github.osu87.chesspuzzles.data.settings.SettingsRepository
+import io.github.osu87.chesspuzzles.ui.analysis.AnalysisScreen
+import io.github.osu87.chesspuzzles.ui.analysis.AnalysisViewModel
 import io.github.osu87.chesspuzzles.ui.home.HomeScreen
 import io.github.osu87.chesspuzzles.ui.practice.PracticeScreen
 import io.github.osu87.chesspuzzles.ui.practice.PracticeViewModel
@@ -63,6 +65,10 @@ object Routes {
     @Serializable
     data object Statistics
 
+    /** The analysis board of the finished puzzle [puzzleId]. */
+    @Serializable
+    data class Analysis(val puzzleId: String)
+
     /** Debug builds only. */
     @Serializable
     data object BoardDemo
@@ -70,7 +76,8 @@ object Routes {
 
 /**
  * The whole app: Home, rated puzzles, the theme and opening list and its puzzles, the review list
- * and its puzzles, the statistics, Settings, and in debug builds the board demo. While reviews are switched off
+ * and its puzzles, the analysis board of a finished puzzle, the statistics, Settings, and in debug
+ * builds the board demo. While reviews are switched off
  * the review destinations close themselves, so none can be shown.
  */
 @Composable
@@ -78,6 +85,8 @@ fun ChessPuzzlesAppUi() {
     val container = LocalContext.current.appContainer
     val navController = rememberNavController()
     val settings by container.settings.settings.collectAsStateWithLifecycle(SettingsRepository.DEFAULTS)
+
+    val openAnalysis: (String) -> Unit = { id -> navController.navigate(Routes.Analysis(id)) { launchSingleTop = true } }
 
     NavHost(navController = navController, startDestination = Routes.Home) {
         composable<Routes.Home> {
@@ -110,7 +119,7 @@ fun ChessPuzzlesAppUi() {
                     recordScope = container.appScope,
                 )
             }
-            PuzzleScreen(viewModel, settings, onBack = { navController.popBackStack() })
+            PuzzleScreen(viewModel, settings, onBack = { navController.popBackStack() }, onAnalyse = openAnalysis)
         }
         composable<Routes.Practice> {
             val viewModel = viewModel { PracticeViewModel(container.practiceCatalogue::catalogue) }
@@ -140,7 +149,7 @@ fun ChessPuzzlesAppUi() {
                     originTag = mode.originTag,
                 )
             }
-            PuzzleScreen(viewModel, settings, mode = mode, onBack = { navController.popBackStack() })
+            PuzzleScreen(viewModel, settings, mode = mode, onBack = { navController.popBackStack() }, onAnalyse = openAnalysis)
         }
         composable<Routes.ReviewList> {
             val reviewsEnabled = rememberReviewsEnabled(container.settings) { navController.popBackStack() }
@@ -165,7 +174,13 @@ fun ChessPuzzlesAppUi() {
                 )
             }
             if (reviewsEnabled == true) {
-                PuzzleScreen(viewModel, settings, mode = PuzzleMode.Review, onBack = { navController.popBackStack() })
+                PuzzleScreen(
+                    viewModel,
+                    settings,
+                    mode = PuzzleMode.Review,
+                    onBack = { navController.popBackStack() },
+                    onAnalyse = openAnalysis,
+                )
             }
         }
         composable<Routes.Statistics> {
@@ -187,6 +202,16 @@ fun ChessPuzzlesAppUi() {
                     }
                 },
             )
+        }
+        composable<Routes.Analysis> { entry ->
+            val route = entry.toRoute<Routes.Analysis>()
+            val viewModel = viewModel {
+                AnalysisViewModel(
+                    loadPuzzle = { container.puzzleDatabase.database().puzzle(route.puzzleId) },
+                    engine = container.newEngine(),
+                )
+            }
+            AnalysisScreen(viewModel, settings, onBack = { navController.popBackStack() })
         }
         composable<Routes.Settings> {
             SettingsScreen(

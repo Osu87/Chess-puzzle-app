@@ -24,10 +24,25 @@ android {
         applicationId = "io.github.osu87.chesspuzzles"
         minSdk = 26
         targetSdk = 37
-        versionCode = 4
-        versionName = "0.4.0"
+        versionCode = 5
+        versionName = "0.5.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+
+        // Stockfish (build_stockfish.py) is in src/main/jniLibs for arm64-v8a (phones) and x86_64
+        // (the emulator). `-Pabi=arm64-v8a` packages only one of them: a phone build half the size.
+        val abi = providers.gradleProperty("abi").orNull
+        if (abi != null) {
+            ndk { abiFilters += abi.split(',').map { it.trim() } }
+        }
+    }
+
+    packaging {
+        jniLibs {
+            // Stockfish is a program, not a library: Android must extract it to nativeLibraryDir,
+            // the only app folder it may be run from.
+            useLegacyPackaging = true
+        }
     }
 
     buildTypes {

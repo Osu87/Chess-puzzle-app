@@ -141,6 +141,43 @@
     <string name="puzzle_failed">The puzzle could not be loaded.</string>
     <string name="puzzle_flip">Flip board</string>
     <string name="puzzle_next">Next puzzle</string>
+    <string name="puzzle_analyse">Analyse with Stockfish</string>
+
+    <!-- Analysis -->
+    <string name="analysis_loading">Loading the puzzle…</string>
+    <string name="analysis_failed">The puzzle could not be loaded.</string>
+    <string name="analysis_back">Back</string>
+    <string name="analysis_engine_starting">Stockfish is thinking…</string>
+    <string name="analysis_engine_off">Stockfish is paused.</string>
+    <string name="analysis_engine_cannot_start">Stockfish could not be started.</string>
+    <string name="analysis_engine_stopped">Stockfish stopped unexpectedly.</string>
+    <string name="analysis_retry">Try again</string>
+    <!-- For example "Depth 18" -->
+    <string name="analysis_depth">Depth %1$d</string>
+    <string name="analysis_depth_searching">Depth %1$d…</string>
+    <plurals name="analysis_mate_white">
+        <item quantity="one">Mate in %1$d for White</item>
+        <item quantity="other">Mate in %1$d for White</item>
+    </plurals>
+    <plurals name="analysis_mate_black">
+        <item quantity="one">Mate in %1$d for Black</item>
+        <item quantity="other">Mate in %1$d for Black</item>
+    </plurals>
+    <string name="analysis_checkmate_white">Checkmate: White wins</string>
+    <string name="analysis_checkmate_black">Checkmate: Black wins</string>
+    <string name="analysis_stalemate">Stalemate: a draw</string>
+    <!-- Read out for the evaluation bar, for example "Evaluation +1.2" -->
+    <string name="analysis_bar_description">Evaluation %1$s</string>
+    <string name="analysis_best_line">Best line: %1$s</string>
+    <string name="analysis_puzzle_line">Puzzle line</string>
+    <string name="analysis_your_line">Your moves</string>
+    <string name="analysis_try_moves">Move any piece on the board to try your own line.</string>
+    <string name="analysis_first">First position</string>
+    <string name="analysis_previous">Previous move</string>
+    <string name="analysis_next">Next move</string>
+    <string name="analysis_last">Last position</string>
+    <string name="analysis_back_to_line">Back to the puzzle line</string>
+    <string name="analysis_flip">Flip board</string>
 
     <!-- Settings -->
     <string name="settings_title">Settings</string>

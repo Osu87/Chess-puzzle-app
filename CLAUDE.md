@@ -16,8 +16,10 @@ milestone by milestone, and treat each item's "Done when" line as the test for f
   solving state machine), `rating`, `picker`, `stats`, `themes`, `engine` (UCI), `backup`, `packs`.
   `:app` packages: `data.puzzles`, `data.progress`, `data.settings`, `ui.board`, `ui.home`,
   `ui.puzzle`, `ui.practice` (theme and opening list), `ui.review` (review list), `ui.stats`
-  (statistics screen and the Canvas rating graph), `ui.settings`. Read a package's KDoc before
-  changing or reusing it.
+  (statistics screen and the Canvas rating graph), `ui.settings`, `data.engine` (runs Stockfish:
+  `StockfishEngine` owns the process and drives `core.engine.EngineSession`), `ui.analysis` (the
+  analysis board after a puzzle, `AnalysisMoves` for the puzzle line and the player's side line).
+  Read a package's KDoc before changing or reusing it.
 - The progress database (Room) is at version 2: v0.4.0 added the saved daily, weekly and monthly
   counts (`period_counts`, plus `period_counts_basis` with the time zone they were built for).
   Every write that adds or changes an attempt must go through `ProgressRepository`, which updates
@@ -147,7 +149,19 @@ Set up on 2026-12-08 and checked: the emulator boots.
   (gitignored) and keeps its cache in `stockfish-build/`. A correct build prints
   `Nodes searched: 2497913` for `bench`. Stockfish 19 exits on an illegal move or a bad FEN, so
   only send it positions checked by chesslib. The emulator can also run the `arm64-v8a` binary
-  through ARM translation: a useful check, but not a phone test.
+  through ARM translation: a useful check, but not a phone test (checked for v0.5.0: it finds a
+  mate in 1).
+- Stockfish ships as `app/src/main/jniLibs/<abi>/libstockfish.so`, so run `build_stockfish.py`
+  before building the app on a fresh clone (a build without it has no engine: the analysis screen
+  then says Stockfish could not be started). `packaging.jniLibs.useLegacyPackaging = true` in
+  `app/build.gradle.kts` makes Android extract it to `applicationInfo.nativeLibraryDir`, the only
+  app folder a program may run from; the app starts it with `ProcessBuilder` from there. Both ABIs
+  make the debug APK about 200 MB. **Proposed**: `gradlew assembleDebug -Pabi=arm64-v8a` packages
+  one ABI only (a phone build: 120 MB instead of 201 MB). Switching between the two can trip
+  KSP's "Number of loaded files in snapshots differs": delete `app/build/kspCaches` and build again.
+- The engine runs only while the analysis screen is on screen (`LifecycleStartEffect`): leaving it
+  or pressing Home quits it (`quit`, then kill after a second). Check by hand with
+  `adb shell ps -A | grep -i stockfish`, which should print nothing then.
 - chesslib 1.3.7 (Apache 2.0, from JitPack) gives the chess rules. It pulls in commons-lang3
   (Apache 2.0).
 - `:core` is compiled against the Java 11 API so that nothing newer than Android 8.0 offers slips

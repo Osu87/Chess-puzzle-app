@@ -162,6 +162,22 @@ class PuzzleScreenTest {
     }
 
     @Test
+    fun aFinishedPuzzleOffersTheAnalysisBoard() {
+        val queue = ArrayDeque(listOf(AppTestPuzzles.MATE_IN_TWO))
+        lateinit var vm: PuzzleViewModel
+        val opened = ArrayList<String>()
+        rule.runOnUiThread { vm = PuzzleViewModel(PuzzleSupplier { queue.removeFirstOrNull() }, recorder) }
+        rule.setContent { ChessPuzzlesTheme { PuzzleScreen(vm, Settings(), onAnalyse = { opened += it }) } }
+        waitForStatus(string(R.string.puzzle_your_turn, white))
+        rule.onNodeWithTag(PuzzleTestTags.Analyse).assertDoesNotExist()
+
+        rule.onNodeWithTag(PuzzleTestTags.Solution).performClick()
+        waitForStatus(string(R.string.puzzle_solution_shown))
+        rule.onNodeWithTag(PuzzleTestTags.Analyse).assertIsDisplayed().performClick()
+        assertEquals(listOf(AppTestPuzzles.MATE_IN_TWO.id), opened)
+    }
+
+    @Test
     fun theBoardIsTurnedToTheSolverAndCanBeFlipped() {
         show(AppTestPuzzles.BLACK_SOLVES)
         waitForStatus(string(R.string.puzzle_you_play, string(R.string.side_black)))

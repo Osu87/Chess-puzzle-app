@@ -100,8 +100,12 @@ item in it is done. See [CLAUDE.md](CLAUDE.md) for the puzzle data and technical
 
 ## v0.5.0 Stockfish analysis
 
-- [ ] A way to analyze puzzles afterward with Stockfish
+- [x] A way to analyze puzzles afterward with Stockfish
   - **Decided**: Stockfish runs on the phone inside the app (works offline, shows best moves and evaluation)
+  - **Proposed**: an "Analyse with Stockfish" button appears once a puzzle is finished (solved, or its solution shown). The analysis board opens on the position the player first saw (after the opponent's first move), turned to the player's side, and can step back to the position before the opponent's move. Analysing never changes the rating or the recorded attempt
+  - **Proposed**: Stockfish runs with 2 threads and 64 MB of hash (never more than 4 and 128), shows the best line only, and each search stops at depth 22 (a few seconds on a phone), so an engine left alone stops by itself. It runs only while the analysis screen is on screen: leaving it, or pressing Home, quits it
+  - **Proposed**: the evaluation is from White's point of view: pawns to one decimal (`+1.2`), a forced mate as "Mate in 3 for White" or "for Black", and an evaluation bar beside the board with White's share at White's end
+  - **Proposed**: moves the player makes on the board form one side line (a new move in the middle of it cuts it there, as on Lichess); "Back to the puzzle line" drops it. Either side may be moved, whichever is to move
   - **Owner only**: Stockfish is GPLv3. That's fine for personal use, but if the app is ever published, the whole app has to be released under the GPL. Decide before publishing
   - Done when: after a puzzle, the analysis board shows the evaluation and best line, and the player can step through moves and try their own
 

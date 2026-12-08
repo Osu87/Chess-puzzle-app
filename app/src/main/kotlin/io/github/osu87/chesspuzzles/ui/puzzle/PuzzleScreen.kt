@@ -52,6 +52,7 @@ object PuzzleTestTags {
     const val Themes = "puzzle-themes"
     const val Opening = "puzzle-opening"
     const val Back = "puzzle-back"
+    const val Analyse = "puzzle-analyse"
 }
 
 /**
@@ -60,6 +61,8 @@ object PuzzleTestTags {
  *
  * @param mode Which puzzles these are; it should match the view model's supplier and origin.
  * @param onBack Leaves the screen; offered when no puzzle is left. Null to offer nothing.
+ * @param onAnalyse Opens the analysis board for the finished puzzle with this id; offered once the
+ *   puzzle is finished. Null to offer nothing.
  */
 @Composable
 fun PuzzleScreen(
@@ -68,6 +71,7 @@ fun PuzzleScreen(
     modifier: Modifier = Modifier,
     mode: PuzzleMode = PuzzleMode.Rated,
     onBack: (() -> Unit)? = null,
+    onAnalyse: ((puzzleId: String) -> Unit)? = null,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
 
@@ -117,6 +121,13 @@ fun PuzzleScreen(
                     modifier = Modifier.weight(1f).testTag(PuzzleTestTags.Solution),
                 ) { Text(stringResource(R.string.puzzle_solution_button)) }
             }
+        }
+        val finishedId = state.finishedPuzzleId
+        if (state.isOver && finishedId != null && onAnalyse != null) {
+            OutlinedButton(
+                onClick = { onAnalyse(finishedId) },
+                modifier = Modifier.fillMaxWidth().testTag(PuzzleTestTags.Analyse),
+            ) { Text(stringResource(R.string.puzzle_analyse)) }
         }
         // With no puzzle left there is nothing to flip or skip: only the way back above.
         if (state.status != PuzzleStatus.NO_PUZZLES || onBack == null) Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {

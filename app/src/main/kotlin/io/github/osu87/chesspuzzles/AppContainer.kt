@@ -3,6 +3,9 @@ package io.github.osu87.chesspuzzles
 import android.app.Application
 import android.content.Context
 import androidx.datastore.preferences.preferencesDataStore
+import io.github.osu87.chesspuzzles.data.engine.AnalysisEngine
+import io.github.osu87.chesspuzzles.data.engine.StockfishEngine
+import io.github.osu87.chesspuzzles.data.engine.StockfishProcessFactory
 import io.github.osu87.chesspuzzles.data.progress.MadeUpHistory
 import io.github.osu87.chesspuzzles.data.progress.ProgressDatabase
 import io.github.osu87.chesspuzzles.data.progress.ProgressRepository
@@ -83,6 +86,13 @@ class AppContainer(context: Context) {
         val database = puzzleDatabase.database()
         withContext(Dispatchers.IO) { PracticeCatalogue(database.tags()) }
     }
+
+    /**
+     * A new Stockfish for one analysis screen, not started yet. Its process runs only while the
+     * screen is shown; the screen closes it.
+     */
+    fun newEngine(): AnalysisEngine =
+        StockfishEngine(StockfishProcessFactory.inNativeLibraryDir(app.applicationInfo.nativeLibraryDir))
 
     /**
      * Debug builds only (Settings offers it there): replaces all progress with

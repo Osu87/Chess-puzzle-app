@@ -84,6 +84,8 @@ enum class PuzzleStatus {
  * @property canShowSolution Whether the show-solution button works now.
  * @property themes The puzzle's theme tags once it is over; empty until then.
  * @property openingTags The puzzle's opening tags once it is over; empty until then.
+ * @property finishedPuzzleId The puzzle's id once it is finished (solved, or its solution shown),
+ *   for the analysis board; null until then.
  */
 data class PuzzleUiState(
     val status: PuzzleStatus,
@@ -100,6 +102,7 @@ data class PuzzleUiState(
     val canShowSolution: Boolean = false,
     val themes: List<String> = emptyList(),
     val openingTags: List<String> = emptyList(),
+    val finishedPuzzleId: String? = null,
 ) {
     /** True once the puzzle is over and only the next one is left to do. */
     val isOver: Boolean get() = status == PuzzleStatus.SOLVED || status == PuzzleStatus.SOLUTION_SHOWN
@@ -399,6 +402,7 @@ class PuzzleViewModel(
             // Not before the end: after a loss the player may still be solving, and a theme is a clue.
             themes = if (puzzleState.isFinished) current.puzzle.themes else emptyList(),
             openingTags = if (puzzleState.isFinished) current.puzzle.openingTags else emptyList(),
+            finishedPuzzleId = if (puzzleState.isFinished) current.puzzle.id else null,
         )
     }
 }
