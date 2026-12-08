@@ -1,0 +1,82 @@
+{
+  "formatVersion": 1,
+  "defaultSet": "cburnett",
+  "files": [
+    "wK.svg", "wQ.svg", "wR.svg", "wB.svg", "wN.svg", "wP.svg",
+    "bK.svg", "bQ.svg", "bR.svg", "bB.svg", "bN.svg", "bP.svg"
+  ],
+  "source": {
+    "repository": "https://github.com/lichess-org/lila",
+    "commit": "63b61af64fcb1e58e0f35c0c742b242ed22d58f3",
+    "path": "public/piece",
+    "retrieved": "2026-12-08",
+    "note": "Every SVG file is copied unchanged from lichess-org/lila at this commit. Lichess's copies are minified versions of the authors' original files."
+  },
+  "sets": [
+    {
+      "id": "cburnett",
+      "name": "Cburnett",
+      "author": "Colin M.L. Burnett",
+      "copyright": null,
+      "license": "GPL-2.0-or-later",
+      "licenseName": "GNU General Public License, version 2 or later",
+      "licenseUrl": "https://www.gnu.org/licenses/old-licenses/gpl-2.0.html",
+      "licenseFile": "licenses/GPL-2.0.txt",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/Category:SVG_chess_pieces/Standard_transparent",
+      "credit": "Cburnett chess pieces by Colin M.L. Burnett, licensed under the GNU General Public License, version 2 or later.",
+      "note": "Files taken from lichess-org/lila (public/piece/cburnett) at commit 63b61af64fcb1e58e0f35c0c742b242ed22d58f3, where they were minified. The author's originals are on Wikimedia Commons (Chess_klt45.svg and the eleven matching files), where he also offers them under the BSD 3-clause licence, the GFDL 1.2 or later and CC BY-SA 3.0."
+    },
+    {
+      "id": "chessnut",
+      "name": "Chessnut",
+      "author": "Alexis Luengas",
+      "copyright": "Copyright 2015 Alexis Luengas",
+      "license": "Apache-2.0",
+      "licenseName": "Apache License, Version 2.0",
+      "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+      "licenseFile": "licenses/Apache-2.0.txt",
+      "sourceUrl": "https://github.com/LexLuengas/chessnut-pieces",
+      "credit": "Chessnut chess pieces, Copyright 2015 Alexis Luengas, licensed under the Apache License, Version 2.0.",
+      "note": "Files taken from lichess-org/lila (public/piece/chessnut) at commit 63b61af64fcb1e58e0f35c0c742b242ed22d58f3, where they were minified; they differ from the author's original files in that respect."
+    },
+    {
+      "id": "rhosgfx",
+      "name": "RhosGFX",
+      "author": "RhosGFX",
+      "copyright": null,
+      "license": "CC0-1.0",
+      "licenseName": "Creative Commons CC0 1.0 Universal",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "licenseFile": "licenses/CC0-1.0.txt",
+      "sourceUrl": "https://rhosgfx.itch.io/vector-chess-pieces",
+      "credit": "Vector Chess Pieces by RhosGFX (rhosgfx.itch.io), released under Creative Commons CC0 1.0.",
+      "note": "Files taken from lichess-org/lila (public/piece/rhosgfx) at commit 63b61af64fcb1e58e0f35c0c742b242ed22d58f3, where they were minified. CC0 does not require credit; the author asks for a link to the itch.io page where possible."
+    },
+    {
+      "id": "fantasy",
+      "name": "Fantasy",
+      "author": "Maurizio Monge",
+      "copyright": "Copyright (c) Maurizio Monge",
+      "license": "MIT",
+      "licenseName": "MIT License",
+      "licenseUrl": "https://github.com/maurimo/chess-art/blob/main/LICENSE",
+      "licenseFile": "licenses/MIT.txt",
+      "sourceUrl": "https://github.com/maurimo/chess-art",
+      "credit": "Fantasy chess pieces from Chess Art, Copyright (c) Maurizio Monge, licensed under the MIT License.",
+      "note": "Files taken from lichess-org/lila (public/piece/fantasy) at commit 63b61af64fcb1e58e0f35c0c742b242ed22d58f3, where they were minified."
+    },
+    {
+      "id": "celtic",
+      "name": "Celtic",
+      "author": "Maurizio Monge",
+      "copyright": "Copyright (c) Maurizio Monge",
+      "license": "MIT",
+      "licenseName": "MIT License",
+      "licenseUrl": "https://github.com/maurimo/chess-art/blob/main/LICENSE",
+      "licenseFile": "licenses/MIT.txt",
+      "sourceUrl": "https://github.com/maurimo/chess-art",
+      "credit": "Celtic chess pieces from Chess Art, Copyright (c) Maurizio Monge, licensed under the MIT License.",
+      "note": "Files taken from lichess-org/lila (public/piece/celtic) at commit 63b61af64fcb1e58e0f35c0c742b242ed22d58f3, where they were minified."
+    }
+  ]
+}

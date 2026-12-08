@@ -1,0 +1,59 @@
+{
+  "formatVersion": 1,
+  "source": {
+    "pack": "Chess Puzzle Blitz SFX",
+    "packUrl": "https://freesound.org/people/el_boss/packs/30764/",
+    "author": "el_boss",
+    "authorUrl": "https://freesound.org/people/el_boss/",
+    "retrieved": "2026-12-08",
+    "note": "Both files are Freesound's public HQ OGG preview transcodes, saved unchanged. They are not the author's original uploads (MP3 files), which need a Freesound login to download."
+  },
+  "sounds": [
+    {
+      "id": "move",
+      "resource": "move",
+      "file": "res/raw/move.ogg",
+      "use": "A move that is not a capture",
+      "title": "Piece Placement",
+      "author": "el_boss",
+      "copyright": null,
+      "license": "CC0-1.0",
+      "licenseName": "Creative Commons CC0 1.0 Universal",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "licenseFile": "licenses/CC0-1.0.txt",
+      "sourceUrl": "https://freesound.org/people/el_boss/sounds/546119/",
+      "downloadUrl": "https://cdn.freesound.org/previews/546/546119_9129912-hq.ogg",
+      "credit": "\"Piece Placement\" from Chess Puzzle Blitz SFX by el_boss (freesound.org), released under Creative Commons CC0 1.0.",
+      "note": "Freesound's HQ OGG preview transcode of sound 546119, not the original upload (\"Piece Placement.mp3\"). CC0 does not require credit.",
+      "format": "Ogg Vorbis",
+      "channels": 1,
+      "sampleRateHz": 48000,
+      "durationMs": 112,
+      "bytes": 5409,
+      "sha256": "6526ed33cba9f6dca26202882d6b0c58a328fe779243575aaf88de9b77634690"
+    },
+    {
+      "id": "capture",
+      "resource": "capture",
+      "file": "res/raw/capture.ogg",
+      "use": "A capture",
+      "title": "Piece Capture",
+      "author": "el_boss",
+      "copyright": null,
+      "license": "CC0-1.0",
+      "licenseName": "Creative Commons CC0 1.0 Universal",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "licenseFile": "licenses/CC0-1.0.txt",
+      "sourceUrl": "https://freesound.org/people/el_boss/sounds/546120/",
+      "downloadUrl": "https://cdn.freesound.org/previews/546/546120_9129912-hq.ogg",
+      "credit": "\"Piece Capture\" from Chess Puzzle Blitz SFX by el_boss (freesound.org), released under Creative Commons CC0 1.0.",
+      "note": "Freesound's HQ OGG preview transcode of sound 546120, not the original upload (\"Piece Capture.mp3\"). CC0 does not require credit.",
+      "format": "Ogg Vorbis",
+      "channels": 1,
+      "sampleRateHz": 48000,
+      "durationMs": 236,
+      "bytes": 6622,
+      "sha256": "3e7f823e104d103bb950abbc46b5353035a20289c84f940f492bdc9ec33b904c"
+    }
+  ]
+}

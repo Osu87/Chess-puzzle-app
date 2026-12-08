@@ -103,10 +103,12 @@ item in it is done. See [CLAUDE.md](CLAUDE.md) for the puzzle data and technical
 - [ ] Board: about 6–8 preset themes (brown, blue, green, grey, wood textures and so on) (**Decided**)
 - [ ] Pieces: around 5 openly licensed sets used by Lichess (e.g. cburnett, merida, alpha, california, staunty) (**Decided**)
   - **Owner only**: approve each set's licence before it's included. The AI lists each licence and what it requires (for example credit in an About screen)
+  - **Decided** (approved 2026-12-08): cburnett (GPLv2+), chessnut (Apache 2.0), rhosgfx (CC0), fantasy and celtic (both MIT). Left out: alpha, california and staunty are non-commercial only, and merida's GPL could not be traced to its author. The About screen credits each set and carries the GPL, Apache 2.0 and MIT texts
 - [ ] App background and UI: light, dark or follow the phone setting, plus a choice of accent colours, and optionally the Android 12+ wallpaper colours (Material You) (**Decided**)
 - [ ] Move sounds and vibration
   - **Decided**: openly licensed wooden piece sounds. Sounds and vibration are off by default
   - **Owner only**: approve the sound licence, as for the pieces
+  - **Decided** (approved 2026-12-08): "Chess Puzzle Blitz SFX" by el_boss on Freesound (CC0): Piece Placement for moves and Piece Capture for captures. Lichess's standard sounds have no licence, so they are not used
 - Done when: every setting is kept after the app restarts, and changing one updates the board straight away
 
 ## v0.7.0 Backups
