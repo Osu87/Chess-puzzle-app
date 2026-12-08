@@ -1,19 +1,58 @@
 # TODO
 
-- [ ] A phone app for the puzzles
+- [x] Collect the puzzle data: Lichess puzzle database, converted to SQLite with `build_sqlite.py` (`data/lichess_puzzles.sqlite`, 6,217,718 puzzles)
+- [ ] A phone app for the puzzles (Android)
+  - Decided: native Android, Kotlin with Jetpack Compose
+- [ ] Get the puzzle data onto the phone
+  - [ ] The database is 1.4 GB, too big to ship inside the app: ship a smaller set of popular puzzles, or download more puzzles inside the app
+    - Decided: both. Ship a starter set inside the app, with optional extra puzzle packs to download later
+    - [ ] Starter set: about 200,000 puzzles, the most popular ones within each rating band so every level gets enough
+    - [ ] Downloadable extra packs (hosting not decided yet: choose when building this feature)
+  - [ ] Work offline
+- [ ] Solving puzzles
+  - [ ] Board you can move pieces on, by tapping or dragging
+  - [ ] Play the opponent's first move automatically (the stored position is from before the opponent's move)
+  - [ ] Check each move against the solution, and let the app make the opponent's replies
+  - [ ] Accept any checkmate on the last move, even if it differs from the stored solution, like Lichess does
+  - [ ] Pawn promotion choice
+  - [ ] Hint button and "show solution"
+    - Decided: the hint highlights the piece to move. Solving with a hint counts as a draw (Glicko-2 result 0.5). "Show solution" counts as a loss
+- [ ] A way to analyze puzzles afterward with Stockfish
+  - Decided: Stockfish runs on the phone inside the app (works offline, shows best moves and evaluation)
 - [ ] Customization
-  - [ ] Board
-  - [ ] Pieces
-  - [ ] App background
-  - [ ] UI
+  - [ ] Board: about 6–8 preset themes (brown, blue, green, grey, wood textures and so on) (decided)
+  - [ ] Pieces: around 5 openly licensed sets used by Lichess (e.g. cburnett, merida, alpha, california, staunty); check each set's licence allows use in the app (decided)
+  - [ ] App background and UI: light, dark or follow the phone setting, plus a choice of accent colours, and optionally the Android 12+ wallpaper colours (Material You) (decided)
+- [ ] Feel
+  - [ ] Move sounds and vibration: openly licensed wooden piece sounds (check the licence). Sounds and vibration are off by default (decided)
+  - [ ] Piece animations: on by default (decided)
+  - [ ] Show or hide board coordinates: shown by default (decided)
+  - [ ] Flip the board
 - [ ] A system to store completed puzzles
   - [ ] Number of tries each puzzle took
   - [ ] Player's Elo after each puzzle (for the Elo graph)
   - [ ] Date and time each puzzle was completed
 - [ ] A system to pick the next puzzle using Elo rating
+  - [ ] Rating system: Glicko-2, like Lichess, so it matches the puzzle ratings in the database (decided)
+  - [ ] Starting rating for a new player: 1500 (decided)
+  - [ ] Retries: only the first try counts, like Lichess. A wrong move is a loss for rating; the player can keep trying to finish the puzzle, but that doesn't change the rating again (decided)
+- [ ] More ways to practise
+  - [ ] Pick puzzles by theme (forks, pins, mate in 2 and so on) or by opening
+    - Decided: themes in groups (tactics, mates, endgames, game phases and so on) and openings grouped by family, with a search box. Theme and opening puzzles are picked near the player's rating and count for rating like normal puzzles
+  - [ ] Revisit puzzles you failed
+    - Decided: a puzzle leaves the review list after one correct solve. Review puzzles don't change the player's rating
 - [ ] Statistics screen
   - [ ] Graph of the player's Elo
   - [ ] Number of puzzles completed
   - [ ] Puzzles done today, this week and this month
   - [ ] Save the daily, weekly and monthly counts so they can be used later
+  - [ ] Success rate per theme, to show strengths and weaknesses
+  - [ ] Longest streak, and average tries per puzzle
+- [ ] Back up progress so it isn't lost with a new phone
+  - [ ] Android Auto Backup: progress is copied to Google Drive automatically and restored on a new phone (leave the puzzle database out)
+  - [ ] Export and import: a button to save progress to a file, and to load it back in
+    - Decided: keep both backup methods. The export file is JSON, so it is readable
 - [ ] Store the app versions and keep track of them during development
+  - [x] Project is on GitHub: https://github.com/Osu87/Chess-puzzle-app (private), so every commit is saved there
+  - [ ] Tag each named version (e.g. `v0.1.0`) so it shows under Releases on GitHub
+    - Decided: tag at milestones, e.g. `v0.1.0` first playable build, `v0.2.0` rating system, `v0.3.0` statistics, and `v1.0.0` when it's ready for daily use. Bug fixes get `v0.1.1` and so on
