@@ -78,6 +78,9 @@ dependencies {
     implementation(libs.kotlinx.coroutines.android)
     implementation(libs.kotlinx.serialization.json)
 
+    // Draws the SVG piece sets in assets/pieces
+    implementation(libs.androidsvg)
+
     // Local unit tests (run on the PC): JUnit 4
     testImplementation(libs.junit4)
     testImplementation(libs.kotlin.test.junit)
