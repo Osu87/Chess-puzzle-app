@@ -42,12 +42,50 @@ Table `puzzles` (indexes on `puzzle_id` and `rating`):
 Puzzles per rating band are uneven: 100,000–520,000 per 100-point band between 400 and 2,500, but
 only about 12,000 at 2,800–2,899 and under 10,000 in total above 2,900.
 
+## Development environment (owner's PC, Windows 11)
+
+Set up on 2026-12-08 and checked: the emulator boots.
+
+- Android Studio 2026.2.3 in `C:\Program Files\Android\Android Studio`. Its bundled JDK (JBR,
+  OpenJDK 25) is `JAVA_HOME`.
+- `ANDROID_HOME` is `%LOCALAPPDATA%\Android\Sdk`, with platform `android-37`, build-tools
+  36.0.0, platform-tools, the emulator, command-line tools 24.0, NDK r30 (`ndk;30.0.16248370`)
+  and CMake 4.1.2 (with Ninja). The owner has accepted the SDK licence (`android-sdk-license`).
+  The NDK was checked by building a C++ program for `arm64-v8a` and `x86_64` and running it on
+  the emulator.
+- `PATH` includes the JBR `bin`, `platform-tools`, `emulator` and `cmdline-tools\latest\bin`.
+  A terminal opened before these were set doesn't see them: open a new one.
+- Smart App Control is on. Don't turn it off: it's the owner's security setting. Because of it,
+  `sdkmanager` doesn't work here: it's deprecated and hands off to Google's new `android` CLI,
+  which Windows won't let load. To add another SDK package, either ask the owner to tick it in
+  Android Studio > SDK Manager, or download it from Google's list
+  (`https://dl.google.com/android/repository/repository2-3.xml`): check that it uses
+  `android-sdk-license` (any other licence is the owner's to accept), verify the SHA-1 from the
+  list, and unpack it to `%ANDROID_HOME%\<name>\<version>`. That's how the NDK and CMake were
+  installed. `avdmanager` works.
+- Emulator: `Medium_Phone_API_37.0` (Android 17, API 37, x86_64, Google Play), accelerated by
+  WHPX. Start it without a window, wait for boot, and stop it afterward:
+
+  ```
+  emulator -avd Medium_Phone_API_37.0 -no-window -no-audio -no-snapshot-save
+  adb wait-for-device
+  adb shell getprop sys.boot_completed   # 1 when booted
+  adb emu kill
+  ```
+
+- Python 3.13 and uv are installed for the data scripts. Gradle comes from the project's wrapper
+  (`gradlew`), so it isn't installed separately.
+
 ## Technical choices
 
 - Native Android: Kotlin, Jetpack Compose, Gradle Kotlin DSL (**Decided**).
 - Two separate databases. The puzzle database is read-only, shipped as an asset and left out of
   Auto Backup. The progress database (Room) holds the player's data and is backed up.
-- Stockfish runs on the device (**Decided**), built for Android and talked to over UCI.
+- Stockfish runs on the device (**Decided**), talked to over UCI.
+  **Proposed**: a script builds Stockfish from source with the Android NDK for `arm64-v8a`
+  (phones) and `x86_64` (the emulator), and the app ships it as a native library so Android lets
+  it run. First check whether the official Stockfish releases include Android builds for both;
+  if they do, a script can download those instead. The NDK is installed either way.
 - Keep chess logic, the Glicko-2 calculation, puzzle picking and the statistics in plain Kotlin
   with JVM unit tests, separate from the UI, so they can be tested without an emulator.
 - Generated files (the starter puzzle set, Stockfish binaries) stay out of git and are rebuilt by
