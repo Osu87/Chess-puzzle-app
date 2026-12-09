@@ -16,19 +16,6 @@
       "sha256": "527dd6ae517fff2ce6cae796a399c9e582ed043cbbec3b4a4db689096b97b128"
     },
     {
-      "id": "more-10",
-      "name": "More puzzles 10",
-      "description": "Up to 8,000 more puzzles in each of the 25 rating bands, the next most popular after the starter set (ranks 80,001-88,000).",
-      "puzzleCount": 169482,
-      "minRating": 399,
-      "maxRating": 2599,
-      "schemaVersion": 1,
-      "file": "more-10.sqlite.gz",
-      "compressedSize": 16700890,
-      "uncompressedSize": 45957120,
-      "sha256": "2d105614318c2724e98c3ccc2a4ab437a836c2dbc9a4a8fd7313c597697e92a3"
-    },
-    {
       "id": "more-2",
       "name": "More puzzles 2",
       "description": "Up to 8,000 more puzzles in each of the 25 rating bands, the next most popular after the starter set (ranks 16,001-24,000).",
@@ -131,6 +118,19 @@
       "compressedSize": 17287928,
       "uncompressedSize": 47480832,
       "sha256": "fd8237373ea3231b70578e417ae009b4e6921773ea375a21666e51a32a3f7f16"
+    },
+    {
+      "id": "more-10",
+      "name": "More puzzles 10",
+      "description": "Up to 8,000 more puzzles in each of the 25 rating bands, the next most popular after the starter set (ranks 80,001-88,000).",
+      "puzzleCount": 169482,
+      "minRating": 399,
+      "maxRating": 2599,
+      "schemaVersion": 1,
+      "file": "more-10.sqlite.gz",
+      "compressedSize": 16700890,
+      "uncompressedSize": 45957120,
+      "sha256": "2d105614318c2724e98c3ccc2a4ab437a836c2dbc9a4a8fd7313c597697e92a3"
     }
   ]
 }
