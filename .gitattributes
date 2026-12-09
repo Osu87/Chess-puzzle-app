@@ -5,3 +5,4 @@ gradlew text eol=lf
 *.jar binary
 # Licence texts ship byte for byte as published (a unit test checks the GPLv3 hash).
 app/src/main/assets/licenses/*.txt text eol=lf
+/LICENSE text eol=lf

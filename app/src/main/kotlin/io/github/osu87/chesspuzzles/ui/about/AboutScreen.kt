@@ -41,12 +41,17 @@ object AboutTestTags {
     const val Screen = "about-screen"
     const val Version = "about-version"
     const val LicenseText = "license-text"
+    const val AppLicense = "about-app-license"
+    const val AppLicenseOpen = "about-app-license-open"
+    const val AppSource = "about-app-source"
     fun license(file: String) = "about-license-${file.substringAfterLast('/')}"
 }
 
 /**
- * The About screen: the app's name and version, then everything it contains or uses with its
- * author, credit and licence, and buttons that open each full licence text.
+ * The About screen: the app's name and version, its own licence ([AboutData.AppLicense]) with
+ * the copyright line, a button to read the licence and the source address, then everything it
+ * contains or uses with its author, credit and licence, and buttons that open each full licence
+ * text.
  *
  * @param onLicense opens the licence text in this asset file
  */
@@ -85,6 +90,7 @@ fun AboutScreen(versionName: String, onLicense: (file: String) -> Unit, modifier
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
+            AppLicenseSection(onLicense)
             val shown = content
             if (shown == null) {
                 if (failed) Text(stringResource(R.string.about_failed), color = MaterialTheme.colorScheme.error)
@@ -104,6 +110,33 @@ fun AboutScreen(versionName: String, onLicense: (file: String) -> Unit, modifier
                 ) { Text(license.name) }
             }
         }
+    }
+}
+
+/** The app's own licence, shown before anything is read, so it never depends on the index files. */
+@Composable
+private fun AppLicenseSection(onLicense: (file: String) -> Unit) {
+    val license = AboutData.AppLicense
+    Heading(stringResource(R.string.about_app_license_heading))
+    Column(verticalArrangement = Arrangement.spacedBy(2.dp), modifier = Modifier.testTag(AboutTestTags.AppLicense)) {
+        Text(license.COPYRIGHT, style = MaterialTheme.typography.bodyMedium)
+        Text(
+            stringResource(R.string.about_app_license, stringResource(R.string.app_name), license.NAME),
+            style = MaterialTheme.typography.bodyMedium,
+        )
+        Text(
+            stringResource(R.string.about_app_warranty),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Link(
+            AboutLink(stringResource(R.string.about_app_source, AboutData.linkLabel(license.SOURCE_URL)), license.SOURCE_URL),
+            Modifier.testTag(AboutTestTags.AppSource),
+        )
+        OutlinedButton(
+            onClick = { onLicense(license.FILE) },
+            modifier = Modifier.fillMaxWidth().testTag(AboutTestTags.AppLicenseOpen),
+        ) { Text(stringResource(R.string.about_app_license_open)) }
     }
 }
 
@@ -128,7 +161,6 @@ private fun Section(title: String, credits: List<AboutCredit>) {
 
 @Composable
 private fun Credit(credit: AboutCredit) {
-    val uriHandler = LocalUriHandler.current
     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
         Text(credit.title, style = MaterialTheme.typography.titleSmall)
         for (line in credit.lines) Text(line, style = MaterialTheme.typography.bodyMedium)
@@ -137,26 +169,31 @@ private fun Credit(credit: AboutCredit) {
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        for (link in credit.links) {
-            Text(
-                link.label,
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.primary,
-                textDecoration = TextDecoration.Underline,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clickable(role = Role.Button) {
-                        // Opens the browser. Needs no permission; a phone with no browser does nothing.
-                        try {
-                            uriHandler.openUri(link.url)
-                        } catch (e: Exception) {
-                            Log.w("AboutScreen", "No app to open ${link.url}", e)
-                        }
-                    }
-                    .padding(vertical = 8.dp),
-            )
-        }
+        for (link in credit.links) Link(link)
     }
+}
+
+/** A web address that opens in the browser. */
+@Composable
+private fun Link(link: AboutLink, modifier: Modifier = Modifier) {
+    val uriHandler = LocalUriHandler.current
+    Text(
+        link.label,
+        style = MaterialTheme.typography.bodyMedium,
+        color = MaterialTheme.colorScheme.primary,
+        textDecoration = TextDecoration.Underline,
+        modifier = modifier
+            .fillMaxWidth()
+            .clickable(role = Role.Button) {
+                // Opens the browser. Needs no permission; a phone with no browser does nothing.
+                try {
+                    uriHandler.openUri(link.url)
+                } catch (e: Exception) {
+                    Log.w("AboutScreen", "No app to open ${link.url}", e)
+                }
+            }
+            .padding(vertical = 8.dp),
+    )
 }
 
 /** The full text of one licence, from the asset [file]. */

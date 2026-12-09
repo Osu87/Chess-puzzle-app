@@ -88,6 +88,22 @@ class AboutDataTest {
     }
 
     @Test
+    fun `the app's own licence is the GPL, version 3 or later, with its copyright and source`() {
+        val license = AboutData.AppLicense
+        assertEquals("GNU General Public License, version 3 or later", license.NAME)
+        assertEquals("Copyright (C) 2026 Osu87", license.COPYRIGHT)
+        assertEquals("https://github.com/Osu87/Chess-puzzle-app", license.SOURCE_URL)
+        assertEquals("licenses/GPL-3.0.txt", license.FILE)
+        assertTrue(license.FILE in AboutData.LicenseFiles.map { it.file })
+        assertTrue(File(assets, license.FILE).isFile)
+    }
+
+    @Test
+    fun `the repository's LICENSE is the GPLv3 text shipped in the app`() {
+        assertTrue(File("../LICENSE").readBytes().contentEquals(File(assets, AboutData.AppLicense.FILE).readBytes()))
+    }
+
+    @Test
     fun `links show without their scheme`() {
         assertEquals("rhosgfx.itch.io/vector-chess-pieces", AboutData.linkLabel("https://rhosgfx.itch.io/vector-chess-pieces"))
         assertEquals("example.org", AboutData.linkLabel("http://www.example.org/"))

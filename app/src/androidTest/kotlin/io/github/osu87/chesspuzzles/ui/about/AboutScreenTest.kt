@@ -72,6 +72,20 @@ class AboutScreenTest {
     }
 
     @Test
+    fun theAppsOwnLicenceIsShownAndOpens() {
+        showAbout()
+        shown("This app's licence")
+        shown(AboutData.AppLicense.COPYRIGHT)
+        shown("Chess Puzzles is free software", substring = true)
+        shown(AboutData.AppLicense.NAME, substring = true)
+        shown("no warranty", substring = true)
+        shown("Source: github.com/Osu87/Chess-puzzle-app")
+        rule.onNodeWithTag(AboutTestTags.AppLicenseOpen).performScrollTo().performClick()
+        rule.waitForIdle()
+        assertEquals(listOf("licenses/GPL-3.0.txt"), opened)
+    }
+
+    @Test
     fun eachLicenceButtonOpensItsText() {
         showAbout()
         for (license in AboutData.LicenseFiles) {

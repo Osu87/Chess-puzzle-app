@@ -77,6 +77,14 @@ milestone by milestone, and treat each item's "Done when" line as the test for f
   name), not name, so pick through `PuzzleDatabase.source(kind)` rather than by name alone.
 - On the device the puzzle database is copied from the assets to `noBackupFilesDir/puzzles/`, and
   copied again only when the shipped file's hash changes.
+- Licence: the app is GPL version 3 or later, `GPL-3.0-or-later` (**Decided** 2026-12-09; the
+  copyright line and the source address are still **Proposed**). It is stated in `LICENSE` (an
+  exact copy of `assets/licenses/GPL-3.0.txt`; a unit test checks they match) and at the top of
+  the About screen, from `AboutData.AppLicense` (the wording, copyright line and source address
+  are each kept only there).
+  Anything new that ships in the app must be GPLv3-compatible and still needs the owner's
+  approval. Before the app is given to anyone else, its full source, build scripts included
+  (`build_*.py`, Gradle files), must be available to them: the repo is private now.
 - Owner's decisions are marked **Decided** in TODO.md. Lines marked **Proposed** are defaults the
   owner has not confirmed yet: follow them, but don't present them as the owner's choice.
 - Items marked **Owner only** need the owner (testing on their phone, licence acceptance, hosting).

@@ -230,6 +230,13 @@
     <!-- For example "Version 0.6.0" -->
     <string name="about_version">Version %1$s</string>
     <string name="about_intro">Offline chess puzzles. This is what the app contains and uses, with the credit and licence of each.</string>
+    <string name="about_app_license_heading">This app\'s licence</string>
+    <!-- %1$s is the app's name, %2$s the licence's name (AboutData.AppLicense.NAME) -->
+    <string name="about_app_license">%1$s is free software: you may use, share and change it under the terms of the %2$s, as published by the Free Software Foundation.</string>
+    <string name="about_app_warranty">It comes with no warranty, to the extent the law allows. The licence gives the details.</string>
+    <string name="about_app_license_open">Read the licence</string>
+    <!-- For example "Source: github.com/..." -->
+    <string name="about_app_source">Source: %1$s</string>
     <string name="about_failed">The credits could not be read.</string>
     <string name="about_puzzles">Puzzles</string>
     <string name="about_engine">Chess engine</string>

@@ -8,10 +8,9 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 
 /*
- * What the About screen lists: the puzzles, the engine, the piece sets and sounds (read from
- * their index files in the assets, so the credits always match what is shipped), and the
- * libraries. It states facts about what the app contains; it says nothing about the app's own
- * licence, which is the owner's decision.
+ * What the About screen lists: the app's own licence ([AboutData.AppLicense]), then the puzzles,
+ * the engine, the piece sets and sounds (read from their index files in the assets, so the
+ * credits always match what is shipped), and the libraries.
  */
 
 /** A web page to open in the browser. */
@@ -57,6 +56,22 @@ data class AboutContent(
 }
 
 object AboutData {
+
+    /**
+     * The app's own licence. **Decided (2026-12-09)** by the owner: the GNU GPL, version 3 or any
+     * later version (SPDX `GPL-3.0-or-later`). The copyright line and the source address are
+     * **Proposed** defaults the owner has not confirmed (TODO.md, v0.5.0). Each value is kept only
+     * here, so changing one is a single edit.
+     */
+    object AppLicense {
+        /** The licence's name as the About screen states it (`GPL-3.0-or-later`). */
+        const val NAME = "GNU General Public License, version 3 or later"
+        const val COPYRIGHT = "Copyright (C) 2026 Osu87"
+        /** Where the source is. The repository is private today (see CLAUDE.md). */
+        const val SOURCE_URL = "https://github.com/Osu87/Chess-puzzle-app"
+        /** The full text, the same file as the repository's `LICENSE`. */
+        const val FILE = "licenses/GPL-3.0.txt"
+    }
 
     const val PIECES_INDEX = "pieces/index.json"
     const val SOUNDS_INDEX = "sounds/index.json"
