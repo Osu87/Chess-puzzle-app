@@ -65,7 +65,7 @@ class AppContainer(context: Context) {
     /** The starter set and the installed puzzle packs, as one database (see [puzzleDatabase]). */
     val puzzleSources = CombinedPuzzleDatabase()
 
-    /** Where the pack index is: built in (empty until the owner sets up hosting), or a debug test address. */
+    /** Where the pack index is: built in (the app repo's `packs` branch), or a debug test address. */
     val packSource = PackSource(
         builtIn = BuildConfig.PACK_INDEX_URL,
         store = if (BuildConfig.DEBUG) app.packSourceStore else null,

@@ -158,6 +158,9 @@ class PackDownloads(
                         out.fd.sync()
                     }
                 }
+                // Gunzip can stop after the gzip trailer without reading to the end of the stream
+                // (seen on Android with no Content-Length), so the last bytes are reported here.
+                counted.reportNow()
             } catch (e: ZipException) {
                 ensureActive()
                 throw DownloadFailure(PackProblem.Damaged("not a gzip file: ${e.message}"))
@@ -172,15 +175,22 @@ class PackDownloads(
         }
     }
 
-    /** Counts the bytes read, and reports them every [REPORT_EVERY] bytes and at the end. */
+    /** Counts the bytes read, and reports them every [REPORT_EVERY] bytes, at the end, and on [reportNow]. */
     private class CountingInput(input: InputStream, private val report: (Long) -> Unit) : FilterInputStream(input) {
         private var count = 0L
         private var reported = 0L
 
-        override fun read(): Int = super.read().also { if (it >= 0) add(1) else report(count) }
+        override fun read(): Int = super.read().also { if (it >= 0) add(1) else reportNow() }
 
         override fun read(b: ByteArray, off: Int, len: Int): Int =
-            super.read(b, off, len).also { if (it > 0) add(it.toLong()) else if (it < 0) report(count) }
+            super.read(b, off, len).also { if (it > 0) add(it.toLong()) else if (it < 0) reportNow() }
+
+        fun reportNow() {
+            if (count != reported) {
+                reported = count
+                report(count)
+            }
+        }
 
         private fun add(n: Long) {
             count += n

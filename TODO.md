@@ -11,7 +11,7 @@ item in it is done. See [CLAUDE.md](CLAUDE.md) for the puzzle data and technical
 ## Done so far
 
 - [x] Collect the puzzle data: Lichess puzzle database, converted to SQLite with `build_sqlite.py` (`data/lichess_puzzles.sqlite`, 6,217,718 puzzles)
-- [x] Project is on GitHub: https://github.com/Osu87/Chess-puzzle-app (private), so every commit is saved there
+- [x] Project is on GitHub: https://github.com/Osu87/Chess-puzzle-app (public since 2026-12-09), so every commit is saved there
 
 ## v0.1.0 First playable build
 
@@ -120,7 +120,7 @@ item in it is done. See [CLAUDE.md](CLAUDE.md) for the puzzle data and technical
   - **Decided (confirmed 2026-12-08)**: a new move in the middle of the side line cuts it there, as on Lichess; "Back to the puzzle line" drops it. Either side may be moved, whichever is to move
   - **Decided (2026-12-09)**: the app is licensed under the GNU General Public License, version 3 or later (SPDX `GPL-3.0-or-later`: "either version 3 of the License, or (at your option) any later version"). Stockfish is GPLv3, so a published app has to be GPL anyway. Every component that ships was checked as compatible with GPL-3.0-or-later: Stockfish (GPLv3 or later), cburnett (GPLv2 or later), chessnut, chesslib, Commons Lang, AndroidSVG, AndroidX, Compose and Kotlin (Apache 2.0), fantasy and celtic (MIT), rhosgfx, the sounds and the puzzles (CC0). `LICENSE` at the root is the GPLv3 text, and Settings > About and licences states the app's licence, its copyright line and source address, and opens the full text
   - **Proposed**: the copyright line is "Copyright (C) 2026 Osu87"
-  - **Proposed**: the source address shown is https://github.com/Osu87/Chess-puzzle-app. That repository is private today: it must be public (or the source otherwise offered) before the app is given to anyone
+  - **Proposed**: the source address shown is https://github.com/Osu87/Chess-puzzle-app. The owner made that repository public on 2026-12-09, so the source is offered there
   - Done when: after a puzzle, the analysis board shows the evaluation and best line, and the player can step through moves and try their own
 
 ## v0.6.0 Customization and feel
@@ -161,9 +161,12 @@ item in it is done. See [CLAUDE.md](CLAUDE.md) for the puzzle data and technical
 
 - [x] Optional extra puzzle packs to download in the app
   - **Decided**: the starter set stays in the app; packs add more puzzles
-  - **Owner only**: choose where the packs are hosted (for example GitHub Releases on a public repo, or Hugging Face). Until then the index address (`packIndexUrl`, see CLAUDE.md) is empty and the Packs screen says no pack source has been set up
+  - **Decided (2026-12-09)**: the packs are hosted in the app's own GitHub repository, which the owner made public for it. Ten packs are published (`more-1` to `more-10`, 1,883,065 puzzles, 185 MB to download)
+  - **Proposed**: the packs sit on a separate `packs` branch of that repository (not on `main`, not in a Release) and are read through raw.githubusercontent.com: the index is https://raw.githubusercontent.com/Osu87/Chess-puzzle-app/packs/packs.json, with the pack files next to it
+  - **Proposed**: that address is built into every build through `packIndexUrl` in `gradle.properties`; `-PpackIndexUrl=...` replaces it for one build. Tests never use it: they set their own source
   - Done when: a pack downloads, its puzzles are picked like the others, and the app still works offline afterward
   - Done: checked on the emulator (2026-12-08) with `more-1` served from the PC: downloaded with progress, 5 of the next 12 rated puzzles came from it, and in flight mode after a restart the app kept working, pack puzzles included (rated, and one opened from the review list). Instrumented tests download from a server inside the test: a good pack, a wrong checksum, a file larger than listed, not gzip, a cancelled download, a pack for a newer app, no space, a damaged or missing index, an update, deleting, and reopening after a restart
+  - Done (2026-12-09): checked on the emulator against the real address, with the app's data cleared: the ten packs listed with their sizes and counts, `more-10` downloaded with progress (the host sends a Content-Length; the app doesn't use it, and a test without one found that the last progress report could be missed, now fixed), a cancelled download left nothing behind, rated puzzles then came from the pack too, and in flight mode after a restart the app kept working, pack puzzles included, while the Packs screen said there is no connection, with "Try again"
   - **Proposed**: Settings > Puzzle packs lists each pack with its size (download and on the phone), number of puzzles, rating range and status, with Download, Update, Delete and Cancel. One download at a time; it carries on if the player leaves the screen. Deleting asks first
   - **Proposed**: the app uses the network only when the Packs screen opens, on "Try again", and to download a pack; nothing is checked in the background. INTERNET is the only permission. Release builds use HTTPS only; debug builds also allow HTTP, for a test server
   - **Proposed**: a pack file listed in the index may be on another host than the index (an absolute URL in `file`), as GitHub Releases needs (its downloads redirect elsewhere); a relative `file` stays on the index's host

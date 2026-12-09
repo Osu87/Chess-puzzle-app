@@ -169,6 +169,22 @@ class PackDownloadTest {
     }
 
     @Test
+    fun aServerThatSendsNoContentLengthIsFine() = runBlocking<Unit> {
+        val pack = TestPacks.build(root, "test-a", padding = 400_000)
+        serve(pack)
+        server.sendLength = false
+        val entry = (manager().loadIndex() as IndexState.Loaded).index.packs.single()
+        // The progress is counted against the index's size, so it moves without a Content-Length.
+        val reports = mutableListOf<Long>()
+        val result = downloads().install(entry, server.url("test-a.sqlite.gz")) { reports += it }
+        assertIs<PackDownloads.InstallResult.Installed>(result, "$result")
+        // On the way, and all of it at the end (gunzip may stop before the stream's end).
+        assertTrue(reports.size > 1 && reports.first() < entry.compressedSize, "progress on the way: $reports")
+        assertEquals(entry.compressedSize, reports.last(), "$reports")
+        assertOnlyInstalled("test-a")
+    }
+
+    @Test
     fun aWrongChecksumInstallsNothingAndLeavesNothingBehind() {
         val pack = TestPacks.build(root, "test-a")
         serve(pack, index = TestPacks.index(pack.entryJson(sha = "0".repeat(64))))

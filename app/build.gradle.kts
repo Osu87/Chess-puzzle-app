@@ -28,9 +28,10 @@ android {
         versionName = "0.8.0"
 
         // Where the app finds the downloadable puzzle packs: the address of their packs.json
-        // (build_pack.py). Empty until the owner chooses where the packs are hosted; the Packs
-        // screen then says no pack source is set up. `-PpackIndexUrl=https://...` sets it for one
-        // build. Debug builds can also enter a test address on the Packs screen.
+        // (build_pack.py). Set by `packIndexUrl` in gradle.properties (the app repo's `packs`
+        // branch). `-PpackIndexUrl=https://...` replaces it for one build, and `-PpackIndexUrl=`
+        // leaves it empty: the Packs screen then says no pack source is set up. Debug builds can
+        // also enter a test address on the Packs screen.
         val packIndexUrl = providers.gradleProperty("packIndexUrl").orNull.orEmpty()
         buildConfigField("String", "PACK_INDEX_URL", "\"${packIndexUrl.replace("\\", "\\\\").replace("\"", "\\\"")}\"")
 

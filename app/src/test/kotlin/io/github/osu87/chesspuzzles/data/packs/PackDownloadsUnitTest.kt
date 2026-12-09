@@ -16,6 +16,11 @@ import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertTrue
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Test
@@ -58,6 +63,58 @@ class PackDownloadsUnitTest {
         assertContentEquals(raw, installed.file.readBytes())
         assertEquals(gz.size.toLong(), progress)
         assertEquals(listOf("more-1"), files.installed().map { it.id })
+    }
+
+    @Test
+    fun aServerThatSendsNoContentLengthIsFine() = runBlocking<Unit> {
+        // raw.githubusercontent.com may answer without a Content-Length (compressed on the fly, or
+        // chunked). Neither the progress nor the checks use it: the progress counts the bytes read
+        // against the index's compressedSize, and the checks use the index's size and SHA-256.
+        val reports = mutableListOf<Long>()
+        val noLength = PackHttp { HttpResponse(200, -1, ByteArrayInputStream(gz)) {} }
+        val result = downloads(noLength).install(entry(), "x") { reports += it }
+        assertIs<PackDownloads.InstallResult.Installed>(result)
+        assertEquals(gz.size.toLong(), reports.last())
+        assertTrue(reports.size > 1, "progress is reported on the way, not only at the end: $reports")
+        assertEquals(reports.sorted(), reports)
+        // A wrong file without a length is still caught.
+        assertEquals(
+            PackDownloads.InstallResult.Failed(PackProblem.ChecksumMismatch),
+            downloads(noLength).install(entry(sha256 = "a".repeat(64)), "x"),
+        )
+        assertEquals(listOf("more-1.$sha.sqlite"), dirNames())
+    }
+
+    @Test
+    fun theNetworkIsUsedOnlyToReadTheIndexOrDownload() = runBlocking<Unit> {
+        // A pack source is set (as the built-in one is), yet opening what is installed, as the app
+        // does at every start, asks nothing of the network and doesn't even read the address.
+        var requests = 0
+        var addressReads = 0
+        val index = """{"format":"chess-puzzles-packs","formatVersion":1,"packs":[]}""".toByteArray()
+        val http = PackHttp { requests++; HttpResponse(200, index.size.toLong(), ByteArrayInputStream(index)) {} }
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+        try {
+            val manager = PackManager(
+                files = files,
+                downloads = downloads(http),
+                database = CombinedPuzzleDatabase(),
+                scope = scope,
+                sourceUrl = { addressReads++; "https://example.org/packs.json" },
+            )
+            manager.openInstalled()
+            delay(200)
+            assertEquals(0, requests)
+            assertEquals(0, addressReads)
+            assertEquals(IndexState.NotLoaded, manager.state.value.index)
+
+            // The Packs screen opening (or "Try again") reads the index: one request.
+            manager.refresh().join()
+            assertEquals(1, requests)
+            assertIs<IndexState.Loaded>(manager.state.value.index)
+        } finally {
+            scope.cancel()
+        }
     }
 
     @Test

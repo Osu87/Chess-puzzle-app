@@ -18,7 +18,9 @@ import kotlin.concurrent.thread
  * is a 404. One thread per connection; "Connection: close" after each answer.
  *
  * [stall] makes one path send [stallAfterBytes] bytes and then wait until [release] (or until the
- * client hangs up), to test cancelling a download half-way.
+ * client hangs up), to test cancelling a download half-way. [sendLength] false leaves out the
+ * Content-Length (the body then ends when the connection closes), as a server that compresses on
+ * the fly or sends chunks may.
  */
 class TinyHttpServer : AutoCloseable {
     private val socket = ServerSocket(0, 16, InetAddress.getByName("127.0.0.1"))
@@ -27,6 +29,7 @@ class TinyHttpServer : AutoCloseable {
 
     @Volatile var stall: String? = null
     @Volatile var stallAfterBytes: Int = 64 * 1024
+    @Volatile var sendLength: Boolean = true
     private val released = CountDownLatch(1)
 
     val port: Int get() = socket.localPort
@@ -77,7 +80,8 @@ class TinyHttpServer : AutoCloseable {
 
     private fun OutputStream.head(code: Int, length: Long) {
         val reason = if (code == 200) "OK" else "Not Found"
-        write("HTTP/1.1 $code $reason\r\nContent-Length: $length\r\nContent-Type: application/octet-stream\r\nConnection: close\r\n\r\n".toByteArray(Charsets.ISO_8859_1))
+        val lengthHeader = if (sendLength) "Content-Length: $length\r\n" else ""
+        write("HTTP/1.1 $code $reason\r\n${lengthHeader}Content-Type: application/octet-stream\r\nConnection: close\r\n\r\n".toByteArray(Charsets.ISO_8859_1))
         flush()
     }
 

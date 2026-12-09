@@ -6,7 +6,8 @@ milestone by milestone, and treat each item's "Done when" line as the test for f
 
 ## Status
 
-- Repo: https://github.com/Osu87/Chess-puzzle-app (private).
+- Repo: https://github.com/Osu87/Chess-puzzle-app (public since 2026-12-09: everything committed or
+  pushed is public, so keep private details out of files and commit messages).
 - Layout: a Gradle project at the root with two modules. `:core` is plain Kotlin/JVM (package
   `io.github.osu87.chesspuzzles.core`, tests on JUnit 5). `:app` is the Android app (package
   `io.github.osu87.chesspuzzles`, tests on JUnit 4). Versions live in `gradle/libs.versions.toml`.
@@ -37,9 +38,20 @@ milestone by milestone, and treat each item's "Done when" line as the test for f
   uses the network, and only when the Packs screen opens, on its "Try again", or for a download.
   Release builds allow HTTPS only (`res/xml/network_security_config.xml`, and `UrlConnectionHttp`
   refuses `http://`); debug builds also allow HTTP (`src/debug/res/xml/`). The index address is
-  the build value `BuildConfig.PACK_INDEX_URL`, empty until the owner picks a host
-  (`-PpackIndexUrl=https://.../packs.json` sets it); debug builds also have a test address field
-  on the Packs screen, kept in `datastore/pack_source.preferences_pb` (not backed up).
+  the build value `BuildConfig.PACK_INDEX_URL`, from `packIndexUrl` in `gradle.properties`:
+  `https://raw.githubusercontent.com/Osu87/Chess-puzzle-app/packs/packs.json`, the repo's `packs`
+  branch. `-PpackIndexUrl=https://...` replaces it for one build, `-PpackIndexUrl=` leaves it empty
+  (the Packs screen then says no pack source is set up). Debug builds also have a test address
+  field on the Packs screen, kept in `datastore/pack_source.preferences_pb` (not backed up). No
+  test may use the built-in address or reach the real host: tests set their own source
+  (`PackSource.replaceBuiltInForTest`, the test address, `TinyHttpServer`).
+- Publishing or updating packs: build them with `build_pack.py` (into `data/packs/`, with
+  `packs.json`). Commit `packs.json` and the `.sqlite.gz` files to the `packs` branch (an orphan
+  branch holding only the packs, a README and `.gitattributes`) from a separate clone or
+  `git worktree`, never from this working tree, and push. The index and the files go together in
+  one commit: the app checks each file's sizes and SHA-256 against the index, so a mismatch fails
+  the download. raw.githubusercontent.com caches for about five minutes (`max-age=300`), so a
+  change shows up after that. Never merge `packs` into `main`.
 - Every board takes its look from the settings: pass `pieceSet = settings.pieceSet()` and
   `theme = settings.boardTheme()` (`ui.settings.BoardLook`) to each `ChessBoard`. Board themes are
   listed in `BoardThemes`; the wood theme's grain is drawn in code (`BoardWood.kt`), with no image
@@ -83,8 +95,9 @@ milestone by milestone, and treat each item's "Done when" line as the test for f
   the About screen, from `AboutData.AppLicense` (the wording, copyright line and source address
   are each kept only there).
   Anything new that ships in the app must be GPLv3-compatible and still needs the owner's
-  approval. Before the app is given to anyone else, its full source, build scripts included
-  (`build_*.py`, Gradle files), must be available to them: the repo is private now.
+  approval. Whoever gets the app must be able to get its full source, build scripts included
+  (`build_*.py`, Gradle files): the public repo offers it, so keep everything needed to build it
+  there.
 - Owner's decisions are marked **Decided** in TODO.md. Lines marked **Proposed** are defaults the
   owner has not confirmed yet: follow them, but don't present them as the owner's choice.
 - Items marked **Owner only** need the owner (testing on their phone, licence acceptance, hosting).
