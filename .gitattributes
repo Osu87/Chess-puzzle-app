@@ -1,0 +1,3 @@
+*.gz binary
+packs.json text eol=lf
+README.md text eol=lf
