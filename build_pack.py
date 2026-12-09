@@ -38,7 +38,8 @@ import gzip
 import hashlib
 import importlib.util
 import json
-import os
+import os
+import re
 import shutil
 import sqlite3
 import sys
@@ -179,9 +180,14 @@ def read_ids(con: sqlite3.Connection) -> set[str]:
     return {row[0] for row in con.execute("SELECT puzzle_id FROM puzzles")}
 
 
+def pack_order(name: str) -> tuple:
+    """Sort key that lists packs by number, so more-2 comes before more-10."""
+    return tuple(int(part) if part.isdigit() else part for part in re.split(r"(\d+)", name))
+
+
 def build_index(out: str, starter_db: str | None) -> list[dict]:
     """Unpack and check every pack in `out`, then write `out/packs.json` listing them all."""
-    names = sorted(n for n in os.listdir(out) if n.endswith(PACK_SUFFIX))
+    names = sorted((n for n in os.listdir(out) if n.endswith(PACK_SUFFIX)), key=pack_order)
     starter_ids = set()
     if starter_db and os.path.isfile(starter_db):
         with closing(starter.open_read_only(starter_db)) as con:
