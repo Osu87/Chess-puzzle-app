@@ -76,6 +76,23 @@ class ProgressDatabaseTest {
     }
 
     @Test
+    fun theHistoryReadsBackwardsByCompletionTimeAndCanLeaveOneOut() = runBlocking {
+        val a = repository.recordResult(decided("aaaaa", PuzzleResult.LOSS, at = 1_000))
+        repository.recordResult(decided("bbbbb", PuzzleResult.WIN, at = 2_000))
+        val c = repository.recordResult(decided("ccccc", PuzzleResult.WIN, at = 2_000))
+        // Finishing "aaaaa" later moves it to the newest.
+        repository.finishAttempt(a.attemptId, AttemptFinish(tries = 2, hintUsed = false, solutionShown = true, completedAtEpochMs = 3_000))
+        val before = repository.allAttempts()
+
+        assertEquals(listOf("aaaaa", "ccccc", "bbbbb", null), (0..3).map { repository.attemptBack(it, null)?.puzzleId })
+        assertEquals(true, repository.attemptBack(0, null)?.solutionShown)
+        assertEquals(listOf("ccccc", "bbbbb", null), (0..2).map { repository.attemptBack(it, a.attemptId)?.puzzleId })
+        assertEquals(listOf("aaaaa", "bbbbb"), (0..1).map { repository.attemptBack(it, c.attemptId)?.puzzleId })
+        assertEquals(null, repository.attemptBack(-1, null))
+        assertEquals(before, repository.allAttempts(), "reading changes nothing")
+    }
+
+    @Test
     fun theRatingAndAttemptsSurviveClosingAndReopening() = runBlocking {
         val first = repository.recordResult(decided("aaaaa", PuzzleResult.WIN, at = 1_000))
         val second = repository.recordResult(decided("bbbbb", PuzzleResult.LOSS, at = 2_000, rating = 1700))

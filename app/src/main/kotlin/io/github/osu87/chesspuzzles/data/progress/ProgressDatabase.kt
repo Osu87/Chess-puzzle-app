@@ -85,6 +85,13 @@ interface ProgressDao {
     @Query("SELECT * FROM attempts WHERE origin = :origin $TIME_ORDER")
     fun attemptsByOriginFlow(origin: String): Flow<List<AttemptEntity>>
 
+    /**
+     * The attempt [offset] places back from the newest (0 = the newest), in [TIME_ORDER] read
+     * backwards, leaving out the row [excluded] (-1 to leave out none). Null when there are fewer.
+     */
+    @Query("SELECT * FROM attempts WHERE id != :excluded ORDER BY completed_at DESC, id DESC LIMIT 1 OFFSET :offset")
+    suspend fun attemptBack(offset: Int, excluded: Long): AttemptEntity?
+
     @Query("SELECT DISTINCT puzzle_id FROM attempts")
     suspend fun seenPuzzleIds(): List<String>
 

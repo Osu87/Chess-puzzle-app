@@ -16,7 +16,8 @@ milestone by milestone, and treat each item's "Done when" line as the test for f
 - `:core` packages: `model`, `chess` (hides chesslib: the app never imports it), `puzzle` (the
   solving state machine), `rating`, `picker`, `stats`, `themes`, `engine` (UCI), `backup`, `packs`.
   `:app` packages: `data.puzzles`, `data.progress`, `data.settings`, `ui.board`, `ui.home`,
-  `ui.puzzle`, `ui.practice` (theme and opening list), `ui.review` (review list), `ui.stats`
+  `ui.puzzle` ("Previous puzzle" reads the history through `LookBackSource` and never writes),
+  `ui.practice` (theme and opening list), `ui.review` (review list), `ui.stats`
   (statistics screen and the Canvas rating graph: puzzles or dates along the bottom, the choice in
   `Settings.graphAxis`; positions and labels are plain Kotlin in `RatingChart` and `DateTicks`),
   `ui.settings`, `data.engine` (runs Stockfish:

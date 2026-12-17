@@ -152,6 +152,11 @@
     <string name="puzzle_failed">The puzzle could not be loaded.</string>
     <string name="puzzle_flip">Flip board</string>
     <string name="puzzle_next">Next puzzle</string>
+    <string name="puzzle_previous">Previous puzzle</string>
+    <string name="puzzle_looking_back">An earlier puzzle, as it ended</string>
+    <!-- An earlier puzzle's result as it was then, for example "Result: Win" -->
+    <string name="puzzle_earlier_result">Result: %1$s</string>
+    <string name="puzzle_result_loss_solution">Loss (solution shown)</string>
     <string name="puzzle_analyse">Analyse with Stockfish</string>
 
     <!-- Analysis -->

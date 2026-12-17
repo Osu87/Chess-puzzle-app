@@ -6,7 +6,9 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -14,7 +16,9 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.annotation.StringRes
 import androidx.compose.material3.Button
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
@@ -27,9 +31,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.osu87.chesspuzzles.R
@@ -52,6 +58,12 @@ object PuzzleTestTags {
     const val Solution = "puzzle-solution"
     const val Flip = "puzzle-flip"
     const val Next = "puzzle-next"
+    const val Previous = "puzzle-previous"
+    const val EarlierResult = "puzzle-earlier-result"
+    const val StepFirst = "puzzle-step-first"
+    const val StepBack = "puzzle-step-back"
+    const val StepForward = "puzzle-step-forward"
+    const val StepLast = "puzzle-step-last"
     const val Mode = "puzzle-mode"
     const val Themes = "puzzle-themes"
     const val Opening = "puzzle-opening"
@@ -64,6 +76,9 @@ object PuzzleTestTags {
  * player's rating (written as on Home), a line of text saying what is going on, and the buttons.
  * Once a result is known a line under the status gives it with the rating change; the rating line
  * above already shows the new rating, so that line doesn't repeat it.
+ *
+ * "Previous puzzle" opens the puzzles done before, as they ended, with buttons to step through
+ * their moves; "Next puzzle" comes forward again (see [PuzzleViewModel.previousPuzzle]).
  *
  * @param mode Which puzzles these are; it should match the view model's supplier and origin.
  * @param onBack Leaves the screen; offered when no puzzle is left. Null to offer nothing.
@@ -118,7 +133,10 @@ fun PuzzleScreen(
                 )
             }
         }
-        if (!state.isOver && state.status != PuzzleStatus.NO_PUZZLES) {
+        val lookBack = state.lookBack
+        if (lookBack != null) {
+            MoveSteps(lookBack, viewModel::showMove)
+        } else if (!state.isOver && state.status != PuzzleStatus.NO_PUZZLES) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
                 OutlinedButton(
                     onClick = viewModel::hint,
@@ -133,7 +151,7 @@ fun PuzzleScreen(
             }
         }
         val finishedId = state.finishedPuzzleId
-        if (state.isOver && finishedId != null && onAnalyse != null) {
+        if ((state.isOver || lookBack != null) && finishedId != null && onAnalyse != null) {
             OutlinedButton(
                 onClick = { onAnalyse(finishedId) },
                 modifier = Modifier.fillMaxWidth().testTag(PuzzleTestTags.Analyse),
@@ -141,17 +159,31 @@ fun PuzzleScreen(
         }
         // With no puzzle left there is nothing to flip or skip: only the way back above.
         if (state.status != PuzzleStatus.NO_PUZZLES || onBack == null) Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+            // Three to a row: a little less padding, so each label fits on one line.
+            OutlinedButton(
+                onClick = viewModel::previousPuzzle,
+                enabled = state.canGoToPrevious,
+                contentPadding = CompactButtonPadding,
+                modifier = Modifier.weight(1f).testTag(PuzzleTestTags.Previous),
+            ) { Text(stringResource(R.string.puzzle_previous), textAlign = TextAlign.Center) }
             OutlinedButton(
                 onClick = viewModel::flip,
+                contentPadding = CompactButtonPadding,
                 modifier = Modifier.weight(1f).testTag(PuzzleTestTags.Flip),
-            ) { Text(stringResource(R.string.puzzle_flip)) }
-            val next: @Composable () -> Unit = { Text(stringResource(R.string.puzzle_next)) }
+            ) { Text(stringResource(R.string.puzzle_flip), textAlign = TextAlign.Center) }
+            val next: @Composable () -> Unit = { Text(stringResource(R.string.puzzle_next), textAlign = TextAlign.Center) }
             val nextModifier = Modifier.weight(1f).testTag(PuzzleTestTags.Next)
             val canLoad = state.status != PuzzleStatus.LOADING && state.status != PuzzleStatus.NO_PUZZLES
             if (state.isOver) {
-                Button(onClick = viewModel::nextPuzzle, modifier = nextModifier, content = { next() })
+                Button(onClick = viewModel::nextPuzzle, contentPadding = CompactButtonPadding, modifier = nextModifier, content = { next() })
             } else {
-                OutlinedButton(onClick = viewModel::nextPuzzle, enabled = canLoad, modifier = nextModifier, content = { next() })
+                OutlinedButton(
+                    onClick = viewModel::nextPuzzle,
+                    enabled = canLoad,
+                    contentPadding = CompactButtonPadding,
+                    modifier = nextModifier,
+                    content = { next() },
+                )
             }
         }
     }
@@ -184,6 +216,29 @@ fun PuzzleScreen(
             }
         }
     }
+}
+
+private val CompactButtonPadding = PaddingValues(horizontal = 8.dp, vertical = 8.dp)
+
+/** Buttons to step through an earlier puzzle's moves: first, back, forward, last. */
+@Composable
+private fun MoveSteps(view: LookBackView, onShow: (Int) -> Unit) {
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+        StepButton("«", R.string.analysis_first, PuzzleTestTags.StepFirst, view.canStepBack) { onShow(0) }
+        StepButton("‹", R.string.analysis_previous, PuzzleTestTags.StepBack, view.canStepBack) { onShow(view.moveIndex - 1) }
+        StepButton("›", R.string.analysis_next, PuzzleTestTags.StepForward, view.canStepForward) { onShow(view.moveIndex + 1) }
+        StepButton("»", R.string.analysis_last, PuzzleTestTags.StepLast, view.canStepForward) { onShow(view.moveCount) }
+    }
+}
+
+@Composable
+private fun RowScope.StepButton(symbol: String, @StringRes description: Int, tag: String, enabled: Boolean, onClick: () -> Unit) {
+    val label = stringResource(description)
+    FilledTonalButton(
+        onClick = onClick,
+        enabled = enabled,
+        modifier = Modifier.weight(1f).testTag(tag).semantics { contentDescription = label },
+    ) { Text(symbol, style = MaterialTheme.typography.titleLarge) }
 }
 
 /** What is being practised, above the board. Nothing for normal rated play. */
@@ -240,6 +295,7 @@ private fun StatusText(state: PuzzleUiState, mode: PuzzleMode) {
             PuzzleMode.Review -> stringResource(R.string.puzzle_none_left_review)
         }
         PuzzleStatus.FAILED -> stringResource(R.string.puzzle_failed)
+        PuzzleStatus.LOOKING_BACK -> stringResource(R.string.puzzle_looking_back)
     }
     val color = when (state.status) {
         PuzzleStatus.WRONG, PuzzleStatus.FAILED, PuzzleStatus.SOLUTION_SHOWN -> MaterialTheme.colorScheme.error
@@ -258,6 +314,26 @@ private fun StatusText(state: PuzzleUiState, mode: PuzzleMode) {
         )
         val change = state.ratingChange
         val result = state.result
+        val earlier = state.lookBack?.attempt
+        if (earlier != null) {
+            // As it was stored then: no rating change is shown, since nothing changes now.
+            Text(
+                text = stringResource(
+                    R.string.puzzle_earlier_result,
+                    stringResource(
+                        when {
+                            earlier.result == PuzzleResult.WIN -> R.string.puzzle_result_win
+                            earlier.result == PuzzleResult.DRAW -> R.string.puzzle_result_draw
+                            earlier.solutionShown -> R.string.puzzle_result_loss_solution
+                            else -> R.string.puzzle_result_loss
+                        },
+                    ),
+                ),
+                style = MaterialTheme.typography.bodyLarge,
+                fontWeight = FontWeight.Medium,
+                modifier = Modifier.testTag(PuzzleTestTags.EarlierResult),
+            )
+        }
         if (change != null && result != null) {
             val resultText = stringResource(
                 when (result) {

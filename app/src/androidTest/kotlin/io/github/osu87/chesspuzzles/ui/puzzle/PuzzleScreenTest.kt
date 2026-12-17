@@ -42,13 +42,22 @@ class PuzzleScreenTest {
 
     private val recorder = FakeRecorder()
 
-    private fun show(vararg puzzles: Puzzle, settings: Settings = Settings()): PuzzleViewModel {
+    private fun show(
+        vararg puzzles: Puzzle,
+        settings: Settings = Settings(),
+        onAnalyse: ((String) -> Unit)? = null,
+    ): PuzzleViewModel {
         val queue = ArrayDeque(puzzles.toList())
         lateinit var vm: PuzzleViewModel
         rule.runOnUiThread {
-            vm = PuzzleViewModel(PuzzleSupplier { queue.removeFirstOrNull() }, recorder, playerRating = recorder.ratingFlow)
+            vm = PuzzleViewModel(
+                PuzzleSupplier { queue.removeFirstOrNull() },
+                recorder,
+                playerRating = recorder.ratingFlow,
+                lookBack = recorder.lookBack(*puzzles),
+            )
         }
-        rule.setContent { ChessPuzzlesTheme { PuzzleScreen(vm, settings) } }
+        rule.setContent { ChessPuzzlesTheme { PuzzleScreen(vm, settings, onAnalyse = onAnalyse) } }
         return vm
     }
 
@@ -299,5 +308,48 @@ class PuzzleScreenTest {
             string(R.string.puzzle_rating_change, string(R.string.puzzle_result_loss), RatingText.change(PlayerRating(1614.0, 150.0, 0.06), after)),
             text(PuzzleTestTags.RatingChange),
         )
+    }
+
+    @Test
+    fun previousShowsTheLastPuzzleAsItEndedAndNextComesBackLeavingTheRatingAndHistoryAlone() {
+        val analysed = ArrayList<String>()
+        show(AppTestPuzzles.MATE_IN_TWO, AppTestPuzzles.TWO_MATES, onAnalyse = { analysed += it })
+        waitForStatus(string(R.string.puzzle_your_turn, white))
+        rule.onNodeWithTag(PuzzleTestTags.Previous).assertIsNotEnabled()
+        tap("h1", "h5")
+        rule.waitUntil(5_000) { describe("h5") == "h5, black pawn" }
+        tap("b7", "g7")
+        waitForStatus(string(R.string.puzzle_solved))
+        rule.waitUntil(5_000) { recorder.attempts.isNotEmpty() }
+        rule.onNodeWithTag(PuzzleTestTags.Next).performClick()
+        waitForStatus(string(R.string.puzzle_your_turn, white))
+        val ratingLine = text(PuzzleTestTags.PlayerRating)
+        val attempts = recorder.attempts.toList()
+        val rating = recorder.rating
+
+        rule.waitUntil(5_000) { runCatching { rule.onNodeWithTag(PuzzleTestTags.Previous).assertIsEnabled() }.isSuccess }
+        rule.onNodeWithTag(PuzzleTestTags.Previous).performClick()
+        waitForStatus(string(R.string.puzzle_looking_back))
+        assertEquals(string(R.string.puzzle_earlier_result, string(R.string.puzzle_result_win)), text(PuzzleTestTags.EarlierResult))
+        assertEquals("g7, white queen", describe("g7"))
+        rule.onNodeWithTag(PuzzleTestTags.Analyse).assertIsDisplayed().performClick()
+        assertEquals(listOf(AppTestPuzzles.MATE_IN_TWO.id), analysed)
+        rule.onNodeWithTag(PuzzleTestTags.Hint).assertDoesNotExist()
+        rule.onNodeWithTag(PuzzleTestTags.Previous).assertIsNotEnabled()
+        rule.onNodeWithTag(PuzzleTestTags.StepForward).assertIsNotEnabled()
+        // Step back one move: the queen is home again.
+        rule.onNodeWithTag(PuzzleTestTags.StepBack).performClick()
+        rule.waitUntil(5_000) { describe("b7") == "b7, white queen" }
+        assertEquals(ratingLine, text(PuzzleTestTags.PlayerRating))
+
+        rule.onNodeWithTag(PuzzleTestTags.Next).performClick()
+        waitForStatus(string(R.string.puzzle_your_turn, white))
+        // The same unfinished puzzle: Black's king went to a8, the rook is still on h1.
+        assertEquals("a8, black king", describe("a8"))
+        assertEquals("h1, white rook", describe("h1"))
+        assertEquals(ratingLine, text(PuzzleTestTags.PlayerRating))
+        assertEquals(attempts, recorder.attempts)
+        assertEquals(rating, recorder.rating)
+        assertEquals(1, recorder.results)
     }
 }

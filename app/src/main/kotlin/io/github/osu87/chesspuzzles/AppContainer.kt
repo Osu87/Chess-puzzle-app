@@ -30,6 +30,7 @@ import io.github.osu87.chesspuzzles.ui.board.BoardThemes
 import io.github.osu87.chesspuzzles.ui.board.PieceSetCatalog
 import io.github.osu87.chesspuzzles.ui.practice.PracticeCatalogue
 import io.github.osu87.chesspuzzles.ui.practice.PracticeCatalogueLoader
+import io.github.osu87.chesspuzzles.ui.puzzle.LookBackSource
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -134,6 +135,12 @@ class AppContainer(context: Context) {
      * skipped before its result was known doesn't come back in either.
      */
     private val shownThisRun = HashSet<String>()
+
+    /**
+     * Earlier puzzles for "Previous puzzle": the attempt history, and the puzzles from the starter
+     * set and the packs on the phone (null for one whose pack is gone).
+     */
+    val lookBack = LookBackSource(progress) { id -> puzzleDatabase.database().puzzle(id) }
 
     /** Unseen puzzles near the player's rating. */
     val puzzleSupplier: PuzzleSupplier = RatedPuzzleSupplier(

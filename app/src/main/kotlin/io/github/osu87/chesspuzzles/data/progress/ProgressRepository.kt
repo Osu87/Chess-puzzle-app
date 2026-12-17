@@ -22,6 +22,17 @@ interface PlayerProgress {
     suspend fun seenPuzzleIds(): Set<String>
 }
 
+/** The attempt history read backwards, for "Previous puzzle". Reads only. */
+interface AttemptHistory {
+
+    /**
+     * The attempt [stepsBack] places before the newest (0 = the newest), by completion time, of any
+     * origin, leaving out the attempt [excludingAttemptId] (the puzzle on screen's own, if it has
+     * one). Null when there are not that many.
+     */
+    suspend fun attemptBack(stepsBack: Int, excludingAttemptId: Long?): PuzzleAttempt?
+}
+
 /**
  * The player's progress, in front of [ProgressDatabase]. Everything else in the app goes through
  * here: flows for the screens, and plain reads and writes for the rest.
@@ -40,7 +51,7 @@ interface PlayerProgress {
 class ProgressRepository(
     private val database: ProgressDatabase,
     private val zone: () -> ZoneId = { ZoneId.systemDefault() },
-) : AttemptRecorder, PlayerProgress {
+) : AttemptRecorder, PlayerProgress, AttemptHistory {
 
     private val dao = database.dao()
 
@@ -91,6 +102,9 @@ class ProgressRepository(
 
     suspend fun attemptsByOrigin(origin: PuzzleOrigin): List<PuzzleAttempt> =
         dao.attemptsByOrigin(ProgressCodes.code(origin)).map { it.toModel() }
+
+    override suspend fun attemptBack(stepsBack: Int, excludingAttemptId: Long?): PuzzleAttempt? =
+        if (stepsBack < 0) null else dao.attemptBack(stepsBack, excludingAttemptId ?: -1L)?.toModel()
 
     override suspend fun recordResult(decided: DecidedResult): RecordedResult = record(decided)
 
