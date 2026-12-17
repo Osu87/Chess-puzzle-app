@@ -189,11 +189,11 @@ item in it is done. See [CLAUDE.md](CLAUDE.md) for the puzzle data and technical
     - **Proposed**: pressing it again goes further back through the puzzles done, and "Next puzzle" comes forward again. A puzzle left unfinished to look back is kept as it was and is the one "Next puzzle" returns to; leaving it this way does not count as a try
     - **Proposed**: the button is off when there is no earlier puzzle, and when the earlier puzzle is from a pack that is no longer on the phone
     - Done when: from a new puzzle, "Previous puzzle" shows the last finished puzzle with its result, "Next puzzle" returns to the same unfinished puzzle, and the rating and the history are unchanged afterwards
-  - [ ] A choice to leave the empty space at the top of the screen instead of the bottom (**Decided**, asked for on 2026-12-17)
+  - [ ] A choice of where the empty space on the screen goes: at the bottom, at the top, or split so the board is centred (**Decided**, asked for on 2026-12-17)
     - Today the board sits at the top of the screen with its buttons under it, and what is left over is empty space at the bottom
-    - **Proposed**: a setting under Settings > Board, "Empty space: at the bottom / at the top", at the bottom by default (as now). At the top, the board and its buttons move down against the bottom edge, in the same order, so they are easier to reach with a thumb
+    - **Proposed**: a setting under Settings > Board, "Board position: top / centre / bottom", top by default (as now, with the empty space at the bottom). Centre puts the board and its buttons together in the middle, with the same space above and below. Bottom moves them down against the bottom edge, with the empty space at the top, so they are easier to reach with a thumb. The board stays above its buttons in all three
     - **Proposed**: it applies to the puzzle screen and the analysis screen. It changes nothing in landscape, or when the content is taller than the screen and scrolls (a small screen or large text)
-    - Done when: with "at the top" chosen, the free space is above the board on both screens and nothing is cut off; the change shows straight away and is kept after the app restarts
+    - Done when: each of the three choices puts the free space where it says on both screens and nothing is cut off; the change shows straight away and is kept after the app restarts
 
 ## Versions
 
