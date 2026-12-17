@@ -56,7 +56,8 @@ milestone by milestone, and treat each item's "Done when" line as the test for f
 - Every board takes its look from the settings: pass `pieceSet = settings.pieceSet()` and
   `theme = settings.boardTheme()` (`ui.settings.BoardLook`) to each `ChessBoard`. Board themes are
   listed in `BoardThemes`; the wood theme's grain is drawn in code (`BoardWood.kt`), with no image
-  files. A theme or piece-set id is saved in DataStore: never rename one. A new piece set needs its
+  files. A theme or piece-set id, and a `BoardPlacement` key (Settings > Board > Board position:
+  `top`, `centre`, `bottom`), is saved in DataStore and export files: never rename one. A new piece set needs its
   owner-approved licence, its folder and `index.json` entry, and its id in
   `PieceSetCatalog.SHIPPED_IDS` (a unit test checks they match).
 - Settings are read before the first frame (`MainActivity` draws nothing until then), so the app

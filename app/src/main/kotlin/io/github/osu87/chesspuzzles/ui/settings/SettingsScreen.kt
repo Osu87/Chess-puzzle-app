@@ -53,6 +53,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import io.github.osu87.chesspuzzles.R
 import io.github.osu87.chesspuzzles.data.settings.AccentColor
+import io.github.osu87.chesspuzzles.data.settings.BoardPlacement
 import io.github.osu87.chesspuzzles.data.settings.SettingChange
 import io.github.osu87.chesspuzzles.data.settings.Settings
 import io.github.osu87.chesspuzzles.data.settings.ThemeMode
@@ -90,6 +91,7 @@ object SettingsTestTags {
     fun boardTheme(id: String) = "settings-board-theme-$id"
     fun pieceSet(id: String) = "settings-pieces-$id"
     fun mode(mode: ThemeMode) = "settings-mode-${mode.key}"
+    fun boardPosition(placement: BoardPlacement) = "settings-board-position-${placement.key}"
     fun accent(accent: AccentColor) = "settings-accent-${accent.key}"
 }
 
@@ -146,6 +148,14 @@ fun SettingsScreen(
                 checked = settings.animatePieces,
                 onChange = { onChange(SettingChange.AnimatePieces(it)) },
                 tag = SettingsTestTags.Animations,
+            )
+            Label(R.string.settings_board_position)
+            BoardPositionPicker(settings.boardPlacement) { onChange(SettingChange.BoardPosition(it)) }
+            Text(
+                stringResource(R.string.settings_board_position_detail),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(top = 4.dp),
             )
 
             SectionHeading(R.string.settings_section_appearance)
@@ -360,6 +370,26 @@ private fun ModePicker(selected: ThemeMode, onPick: (ThemeMode) -> Unit) {
                 onClick = { onPick(mode) },
                 shape = SegmentedButtonDefaults.itemShape(index, modes.size),
                 modifier = Modifier.testTag(SettingsTestTags.mode(mode)),
+            ) { Text(stringResource(label)) }
+        }
+    }
+}
+
+@Composable
+private fun BoardPositionPicker(selected: BoardPlacement, onPick: (BoardPlacement) -> Unit) {
+    val choices = listOf(
+        BoardPlacement.Top to R.string.settings_board_position_top,
+        BoardPlacement.Centre to R.string.settings_board_position_centre,
+        BoardPlacement.Bottom to R.string.settings_board_position_bottom,
+    )
+    SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
+        for ((index, entry) in choices.withIndex()) {
+            val (placement, label) = entry
+            SegmentedButton(
+                selected = placement == selected,
+                onClick = { onPick(placement) },
+                shape = SegmentedButtonDefaults.itemShape(index, choices.size),
+                modifier = Modifier.testTag(SettingsTestTags.boardPosition(placement)),
             ) { Text(stringResource(label)) }
         }
     }

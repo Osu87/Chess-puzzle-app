@@ -18,6 +18,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.osu87.chesspuzzles.MainActivity
 import io.github.osu87.chesspuzzles.appContainer
 import io.github.osu87.chesspuzzles.data.settings.AccentColor
+import io.github.osu87.chesspuzzles.data.settings.BoardPlacement
 import io.github.osu87.chesspuzzles.data.settings.ThemeMode
 import io.github.osu87.chesspuzzles.ui.about.AboutTestTags
 import io.github.osu87.chesspuzzles.ui.board.BoardTheme
@@ -105,6 +106,7 @@ class SettingsInAppTest {
         tap(SettingsTestTags.boardTheme("wood"))
         tap(SettingsTestTags.pieceSet("celtic"))
         tap(SettingsTestTags.Coordinates)
+        tap(SettingsTestTags.boardPosition(BoardPlacement.Bottom))
         tap(SettingsTestTags.mode(ThemeMode.Dark))
         tap(SettingsTestTags.accent(AccentColor.Purple))
         tap(SettingsTestTags.Sounds)
@@ -120,6 +122,7 @@ class SettingsInAppTest {
         assertEquals("wood", settings.boardThemeId)
         assertEquals("celtic", settings.pieceSetId)
         assertEquals(false, settings.showCoordinates)
+        assertEquals(BoardPlacement.Bottom, settings.boardPlacement)
         assertEquals(ThemeMode.Dark, settings.themeMode)
         assertEquals(AccentColor.Purple, settings.accent)
         assertEquals(true, settings.sounds)
@@ -128,6 +131,7 @@ class SettingsInAppTest {
         rule.onNodeWithTag(SettingsTestTags.boardTheme("wood")).performScrollTo().assertIsSelected()
         rule.onNodeWithTag(SettingsTestTags.pieceSet("celtic")).performScrollTo().assertIsSelected()
         rule.onNodeWithTag(SettingsTestTags.Coordinates).performScrollTo().assertIsOff()
+        rule.onNodeWithTag(SettingsTestTags.boardPosition(BoardPlacement.Bottom)).performScrollTo().assertIsSelected()
         rule.onNodeWithTag(SettingsTestTags.mode(ThemeMode.Dark)).performScrollTo().assertIsSelected()
         rule.onNodeWithTag(SettingsTestTags.accent(AccentColor.Purple)).performScrollTo().assertIsSelected()
         rule.onNodeWithTag(SettingsTestTags.Sounds).performScrollTo().assertIsOn()

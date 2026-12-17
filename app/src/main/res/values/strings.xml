@@ -207,6 +207,11 @@
     <string name="settings_section_puzzles">Puzzles</string>
     <string name="settings_board_theme">Board theme</string>
     <string name="settings_pieces">Pieces</string>
+    <string name="settings_board_position">Board position</string>
+    <string name="settings_board_position_top">Top</string>
+    <string name="settings_board_position_centre">Centre</string>
+    <string name="settings_board_position_bottom">Bottom</string>
+    <string name="settings_board_position_detail">Where the board and its buttons go on the puzzle and analysis screens when there is room to spare. Only when the phone is upright.</string>
     <string name="settings_mode">Light or dark</string>
     <string name="settings_mode_system">Follow phone</string>
     <string name="settings_mode_light">Light</string>

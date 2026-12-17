@@ -58,7 +58,11 @@ import io.github.osu87.chesspuzzles.core.engine.Evaluation
 import io.github.osu87.chesspuzzles.data.engine.EngineState
 import io.github.osu87.chesspuzzles.data.settings.Settings
 import io.github.osu87.chesspuzzles.ui.feedback.MoveFeedbackEffect
+import io.github.osu87.chesspuzzles.data.settings.BoardPlacement
+import io.github.osu87.chesspuzzles.ui.settings.arrangement
 import io.github.osu87.chesspuzzles.ui.settings.boardTheme
+import io.github.osu87.chesspuzzles.ui.settings.rememberSteadyHeight
+import io.github.osu87.chesspuzzles.ui.settings.steadyHeight
 import io.github.osu87.chesspuzzles.ui.settings.pieceSet
 import io.github.osu87.chesspuzzles.ui.board.ChessBoard
 import io.github.osu87.chesspuzzles.ui.board.PieceColor
@@ -78,6 +82,8 @@ object AnalysisTestTags {
     const val BackToLine = "analysis-back-to-line"
     const val Flip = "analysis-flip"
     const val Back = "analysis-back"
+    const val Layout = "analysis-layout"
+    const val Panel = "analysis-panel"
 
     fun lineMove(index: Int) = "analysis-line-move-$index"
     fun sideMove(index: Int) = "analysis-side-move-$index"
@@ -154,13 +160,25 @@ private fun Ready(state: AnalysisUiState, viewModel: AnalysisViewModel, settings
                 )
             }
         } else {
-            Column(Modifier.fillMaxSize()) {
+            // The board and the panel, at the top, centre or bottom (Settings > Board). At the
+            // top the panel fills the rest, as before; otherwise it takes only what it needs.
+            val placement = settings.boardPlacement
+            val steady = rememberSteadyHeight(placement)
+            Column(
+                Modifier.fillMaxSize().testTag(AnalysisTestTags.Layout),
+                verticalArrangement = placement.arrangement(),
+            ) {
                 // Leave room for the evaluation and the buttons, even on a short screen.
                 Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
                     board(min(width, height * 0.6f))
                 }
                 Column(
-                    modifier = Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(16.dp),
+                    modifier = Modifier
+                        .weight(1f, fill = placement == BoardPlacement.Top)
+                        .steadyHeight(steady)
+                        .testTag(AnalysisTestTags.Panel)
+                        .verticalScroll(rememberScrollState())
+                        .padding(16.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                     content = panel,
                 )

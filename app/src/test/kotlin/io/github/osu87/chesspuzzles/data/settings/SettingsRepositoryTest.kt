@@ -68,6 +68,8 @@ class SettingsRepositoryTest {
         // Decided: sounds and vibration are off by default.
         assertEquals(false, settings.sounds)
         assertEquals(false, settings.vibration)
+        // Proposed: the board at the top, as before the setting existed.
+        assertEquals(BoardPlacement.Top, settings.boardPlacement)
     }
 
     @Test
@@ -155,6 +157,7 @@ class SettingsRepositoryTest {
                 it[SettingsRepository.THEME_MODE] = "sepia"
                 it[SettingsRepository.ACCENT] = "chartreuse"
                 it[SettingsRepository.GRAPH_AXIS] = "weeks"
+                it[SettingsRepository.BOARD_POSITION] = "middle"
                 it[booleanPreferencesKey("sounds")] = true
             }
         }
@@ -195,6 +198,11 @@ class SettingsRepositoryTest {
         assertEquals(null, AccentColor.of(null))
         assertEquals(listOf("puzzles", "dates"), GraphAxis.entries.map { it.key })
         assertEquals(null, GraphAxis.of("weeks"))
+        // Stored in DataStore and in export files.
+        assertEquals("board_position", SettingsRepository.BOARD_POSITION.name)
+        assertEquals(listOf("top", "centre", "bottom"), BoardPlacement.entries.map { it.key })
+        assertEquals(null, BoardPlacement.of("center"))
+        assertEquals(null, BoardPlacement.of(null))
     }
 
     @Test
@@ -202,7 +210,7 @@ class SettingsRepositoryTest {
         val wanted = Settings(
             showCoordinates = false, animatePieces = false, reviewsEnabled = false, boardThemeId = "wood",
             pieceSetId = "fantasy", themeMode = ThemeMode.Dark, accent = AccentColor.Red, dynamicColor = true,
-            sounds = true, vibration = true, graphAxis = GraphAxis.Dates,
+            sounds = true, vibration = true, graphAxis = GraphAxis.Dates, boardPlacement = BoardPlacement.Centre,
         )
         val first = repository()
         val map = runBlocking {
@@ -217,10 +225,12 @@ class SettingsRepositoryTest {
             first.apply(SettingChange.Sounds(true))
             first.apply(SettingChange.Vibration(true))
             first.apply(SettingChange.RatingGraphAxis(GraphAxis.Dates))
+            first.apply(SettingChange.BoardPosition(BoardPlacement.Centre))
             first.toExportMap()
         }
         assertEquals(wanted, first.current())
-        assertEquals(11, map.size)
+        assertEquals(12, map.size)
+        assertEquals("centre", map["board_position"])
         assertEquals("dates", map["graph_axis"])
         assertEquals("false", map["show_coordinates"])
         runBlocking { first.resetAll() }
@@ -243,6 +253,36 @@ class SettingsRepositoryTest {
         }
         // Only the accent was a known name with a known value; the rest keep their values.
         assertEquals(Settings(sounds = true, accent = AccentColor.Blue), repository.current())
+    }
+
+    @Test
+    fun `each board position is kept, also by a new repository on the same file`() {
+        for (placement in listOf(BoardPlacement.Bottom, BoardPlacement.Centre, BoardPlacement.Top, BoardPlacement.Bottom)) {
+            runBlocking { repository().apply(SettingChange.BoardPosition(placement)) }
+            closeAll()
+            assertEquals(placement, repository().current().boardPlacement)
+            closeAll()
+        }
+    }
+
+    @Test
+    fun `an export file from before the board position keeps the default, or the value already chosen`() {
+        val repository = repository()
+        // What v0.7.0 to v0.9.x wrote: every setting but the board position.
+        val old = runBlocking { repository.toExportMap() } - "board_position" + ("accent" to "red")
+        assertEquals(11, old.size)
+        runBlocking { repository.restoreFromExportMap(old) }
+        assertEquals(Settings(accent = AccentColor.Red), repository.current())
+
+        runBlocking {
+            repository.apply(SettingChange.BoardPosition(BoardPlacement.Bottom))
+            repository.restoreFromExportMap(old)
+        }
+        assertEquals(BoardPlacement.Bottom, repository.current().boardPlacement)
+        runBlocking { repository.restoreFromExportMap(mapOf("board_position" to "middle")) }
+        assertEquals(BoardPlacement.Bottom, repository.current().boardPlacement, "an unknown value is skipped")
+        runBlocking { repository.restoreFromExportMap(mapOf("board_position" to "top")) }
+        assertEquals(BoardPlacement.Top, repository.current().boardPlacement)
     }
 
     @Test

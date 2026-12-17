@@ -14,6 +14,7 @@ import io.github.osu87.chesspuzzles.data.progress.MadeUpHistory
 import io.github.osu87.chesspuzzles.data.progress.ProgressDatabase
 import io.github.osu87.chesspuzzles.data.progress.ProgressRepository
 import io.github.osu87.chesspuzzles.data.settings.AccentColor
+import io.github.osu87.chesspuzzles.data.settings.BoardPlacement
 import io.github.osu87.chesspuzzles.data.settings.GraphAxis
 import io.github.osu87.chesspuzzles.data.settings.Settings
 import io.github.osu87.chesspuzzles.data.settings.SettingsRepository
@@ -127,6 +128,7 @@ class BackupRoundTripTest {
         settings.setGraphAxis(GraphAxis.Dates)
         settings.setAccent(AccentColor.Purple)
         settings.setSounds(true)
+        settings.setBoardPlacement(BoardPlacement.Bottom)
         val before = backups.currentExport()
         val summaryBefore = summary()
         val countsBefore = progress.currentPeriodCounts()
@@ -157,6 +159,43 @@ class BackupRoundTripTest {
         val safety = assertIs<LoadResult.Loaded>(backups.readSafetyCopy()).export
         assertEquals(emptyList(), safety.attempts)
         assertEquals(PlayerRating.NEW_PLAYER, safety.playerRating)
+    }
+
+    @Test
+    fun aFileFromBeforeTheBoardPositionSettingStillLoadsAndTheSettingKeepsItsDefault() = runBlocking {
+        madeUpHistory()
+        settings.setAccent(AccentColor.Blue)
+        val new = String(exportBytes(), Charsets.UTF_8)
+        assertTrue(new.contains("\"board_position\": \"top\""), new.take(600))
+        // A file from v0.7.0 to v0.9.x: the same, without the board position.
+        val old = new.replace(Regex(",?\\s*\"board_position\": \"top\""), "")
+        assertFalse(old.contains("board_position"))
+        val before = backups.currentExport()
+
+        wipe()
+        open()
+        backups.replaceWith(assertIs<LoadResult.Loaded>(read(old.toByteArray())).export)
+        assertTrue(sameProgress(before, backups.currentExport()))
+        assertEquals(Settings(accent = AccentColor.Blue), settings.settings.first())
+        assertEquals(BoardPlacement.Top, settings.settings.first().boardPlacement)
+
+        // On a phone where it was already chosen, a file without it leaves it as it is.
+        settings.setBoardPlacement(BoardPlacement.Centre)
+        backups.replaceWith(assertIs<LoadResult.Loaded>(read(old.toByteArray())).export)
+        assertEquals(BoardPlacement.Centre, settings.settings.first().boardPlacement)
+    }
+
+    @Test
+    fun theBoardPositionGoesIntoANewFileAndComesBack() = runBlocking {
+        for (placement in BoardPlacement.entries) {
+            settings.setBoardPlacement(placement)
+            val file = exportBytes()
+            assertTrue(String(file, Charsets.UTF_8).contains("\"board_position\": \"${placement.key}\""))
+            settings.resetAll()
+            assertEquals(BoardPlacement.Top, settings.settings.first().boardPlacement)
+            backups.replaceWith(assertIs<LoadResult.Loaded>(read(file)).export)
+            assertEquals(placement, settings.settings.first().boardPlacement)
+        }
     }
 
     @Test

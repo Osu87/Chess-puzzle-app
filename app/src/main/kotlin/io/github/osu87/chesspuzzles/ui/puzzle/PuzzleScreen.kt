@@ -43,7 +43,10 @@ import io.github.osu87.chesspuzzles.core.model.PuzzleResult
 import io.github.osu87.chesspuzzles.ui.RatingText
 import io.github.osu87.chesspuzzles.data.settings.Settings
 import io.github.osu87.chesspuzzles.ui.feedback.MoveFeedbackEffect
+import io.github.osu87.chesspuzzles.ui.settings.arrangement
 import io.github.osu87.chesspuzzles.ui.settings.boardTheme
+import io.github.osu87.chesspuzzles.ui.settings.rememberSteadyHeight
+import io.github.osu87.chesspuzzles.ui.settings.steadyHeight
 import io.github.osu87.chesspuzzles.ui.settings.pieceSet
 import io.github.osu87.chesspuzzles.ui.board.ChessBoard
 import io.github.osu87.chesspuzzles.ui.board.PieceColor
@@ -53,6 +56,8 @@ object PuzzleTestTags {
     const val Status = "puzzle-status"
     const val Rating = "puzzle-rating"
     const val PlayerRating = "puzzle-player-rating"
+    const val Layout = "puzzle-layout"
+    const val Controls = "puzzle-controls"
     const val RatingChange = "puzzle-rating-change"
     const val Hint = "puzzle-hint"
     const val Solution = "puzzle-solution"
@@ -202,12 +207,22 @@ fun PuzzleScreen(
                         )
                     }
                 } else {
-                    Column(Modifier.fillMaxSize()) {
+                    // The board and its buttons, at the top, centre or bottom (Settings > Board).
+                    val placement = settings.boardPlacement
+                    val steady = rememberSteadyHeight(placement)
+                    Column(
+                        Modifier.fillMaxSize().testTag(PuzzleTestTags.Layout),
+                        verticalArrangement = placement.arrangement(),
+                    ) {
                         Box(Modifier.weight(1f, fill = false).fillMaxWidth(), contentAlignment = Alignment.Center) {
                             board(Modifier.fillMaxWidth())
                         }
                         Column(
-                            modifier = Modifier.verticalScroll(rememberScrollState()).padding(16.dp),
+                            modifier = Modifier
+                                .steadyHeight(steady)
+                                .testTag(PuzzleTestTags.Controls)
+                                .verticalScroll(rememberScrollState())
+                                .padding(16.dp),
                             verticalArrangement = Arrangement.spacedBy(12.dp),
                             content = controls,
                         )

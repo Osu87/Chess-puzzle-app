@@ -53,6 +53,27 @@ enum class GraphAxis(val key: String) {
     }
 }
 
+/**
+ * Where the board and its buttons sit on the puzzle and analysis screens, in portrait, when the
+ * screen has room to spare (**Decided**: a choice; **Proposed**: top by default). The board stays
+ * above its buttons in all three. The [key]s are stored and go into export files: never rename one.
+ */
+enum class BoardPlacement(val key: String) {
+    /** At the top, with the free space at the bottom: as before the setting existed. */
+    Top("top"),
+
+    /** In the middle, with the same space above and below. */
+    Centre("centre"),
+
+    /** Against the bottom edge, with the free space at the top: easier to reach with a thumb. */
+    Bottom("bottom"),
+    ;
+
+    companion object {
+        fun of(key: String?): BoardPlacement? = entries.firstOrNull { it.key == key }
+    }
+}
+
 /** The player's settings. The defaults are the owner's decisions in TODO.md, or marked **Proposed**. */
 data class Settings(
     /** Letters and numbers along the board's edges. **Decided**: shown by default. */
@@ -86,6 +107,8 @@ data class Settings(
      * puzzles first; the choice is remembered.
      */
     val graphAxis: GraphAxis = GraphAxis.Puzzles,
+    /** Where the board goes when there is room to spare. **Proposed**: at the top, as before. */
+    val boardPlacement: BoardPlacement = BoardPlacement.Top,
 ) {
     companion object {
         const val DEFAULT_BOARD_THEME = "brown"
@@ -106,6 +129,7 @@ sealed interface SettingChange {
     data class Sounds(val on: Boolean) : SettingChange
     data class Vibration(val on: Boolean) : SettingChange
     data class RatingGraphAxis(val axis: GraphAxis) : SettingChange
+    data class BoardPosition(val placement: BoardPlacement) : SettingChange
 }
 
 /**
@@ -135,6 +159,7 @@ class SettingsRepository(
             sounds = prefs[SOUNDS] ?: DEFAULTS.sounds,
             vibration = prefs[VIBRATION] ?: DEFAULTS.vibration,
             graphAxis = GraphAxis.of(prefs[GRAPH_AXIS]) ?: DEFAULTS.graphAxis,
+            boardPlacement = BoardPlacement.of(prefs[BOARD_POSITION]) ?: DEFAULTS.boardPlacement,
         )
     }.distinctUntilChanged()
 
@@ -184,6 +209,10 @@ class SettingsRepository(
         store.edit { it[GRAPH_AXIS] = axis.key }
     }
 
+    suspend fun setBoardPlacement(placement: BoardPlacement) {
+        store.edit { it[BOARD_POSITION] = placement.key }
+    }
+
     /** Saves [change]. */
     suspend fun apply(change: SettingChange) {
         when (change) {
@@ -198,6 +227,7 @@ class SettingsRepository(
             is SettingChange.Sounds -> setSounds(change.on)
             is SettingChange.Vibration -> setVibration(change.on)
             is SettingChange.RatingGraphAxis -> setGraphAxis(change.axis)
+            is SettingChange.BoardPosition -> setBoardPlacement(change.placement)
         }
     }
 
@@ -219,6 +249,7 @@ class SettingsRepository(
             SOUNDS.name to current.sounds.toString(),
             VIBRATION.name to current.vibration.toString(),
             GRAPH_AXIS.name to current.graphAxis.key,
+            BOARD_POSITION.name to current.boardPlacement.key,
         )
     }
 
@@ -241,6 +272,7 @@ class SettingsRepository(
             ThemeMode.of(values[THEME_MODE.name])?.let { prefs[THEME_MODE] = it.key }
             AccentColor.of(values[ACCENT.name])?.let { prefs[ACCENT] = it.key }
             GraphAxis.of(values[GRAPH_AXIS.name])?.let { prefs[GRAPH_AXIS] = it.key }
+            BoardPlacement.of(values[BOARD_POSITION.name])?.let { prefs[BOARD_POSITION] = it.key }
         }
     }
 
@@ -262,5 +294,8 @@ class SettingsRepository(
         private val SOUNDS = booleanPreferencesKey("sounds")
         private val VIBRATION = booleanPreferencesKey("vibration")
         internal val GRAPH_AXIS = stringPreferencesKey("graph_axis")
+
+        /** Added in v1.0.0: export files from before have no value, and it keeps its own. */
+        internal val BOARD_POSITION = stringPreferencesKey("board_position")
     }
 }

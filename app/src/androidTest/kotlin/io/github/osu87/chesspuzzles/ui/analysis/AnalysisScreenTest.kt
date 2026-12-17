@@ -64,10 +64,12 @@ class AnalysisScreenTest {
     private fun string(@StringRes id: Int, vararg args: Any): String =
         ApplicationProvider.getApplicationContext<Context>().getString(id, *args)
 
+    private val settings = androidx.compose.runtime.mutableStateOf(Settings())
+
     private fun show(): AnalysisViewModel {
         lateinit var vm: AnalysisViewModel
         rule.runOnUiThread { vm = AnalysisViewModel({ puzzle }, engine, Dispatchers.IO) }
-        rule.setContent { ChessPuzzlesTheme { AnalysisScreen(vm, Settings()) } }
+        rule.setContent { ChessPuzzlesTheme { AnalysisScreen(vm, settings.value) } }
         rule.waitUntil(5_000) { vm.state.value.status == AnalysisStatus.READY }
         rule.waitForIdle()
         return vm
@@ -192,5 +194,32 @@ class AnalysisScreenTest {
         rule.waitForIdle()
         assertTrue(engine.closed >= 1)
         assertEquals(EngineState.Off, engine.state.value)
+    }
+
+    @Test
+    fun theBoardPositionSettingPutsTheFreeSpaceWhereItSays() {
+        show()
+        fun bounds(tag: String) = rule.onNodeWithTag(tag).fetchSemanticsNode().boundsInRoot
+        fun gaps(): Pair<Float, Float> {
+            val layout = bounds(AnalysisTestTags.Layout)
+            val board = bounds(BoardTestTags.Board)
+            val panel = bounds(AnalysisTestTags.Panel)
+            assertTrue(board.bottom <= panel.top + 1f, "the board is above the panel: $board, $panel")
+            assertTrue(panel.bottom <= layout.bottom + 1f, "nothing is cut off")
+            return (board.top - layout.top) to (layout.bottom - panel.bottom)
+        }
+        // Top, as before: the panel fills the rest.
+        var (above, below) = gaps()
+        assertTrue(above < 2f && below < 2f, "top: above $above, below $below")
+
+        settings.value = Settings(boardPlacement = io.github.osu87.chesspuzzles.data.settings.BoardPlacement.Bottom)
+        rule.waitForIdle()
+        gaps().let { (a, b) -> above = a; below = b }
+        assertTrue(below < 2f && above > 75f, "bottom: above $above, below $below")
+
+        settings.value = Settings(boardPlacement = io.github.osu87.chesspuzzles.data.settings.BoardPlacement.Centre)
+        rule.waitForIdle()
+        gaps().let { (a, b) -> above = a; below = b }
+        assertTrue(above > 35f && kotlin.math.abs(above - below) <= 2f, "centre: above $above, below $below")
     }
 }
