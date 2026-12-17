@@ -57,9 +57,17 @@ milestone by milestone, and treat each item's "Done when" line as the test for f
   `theme = settings.boardTheme()` (`ui.settings.BoardLook`) to each `ChessBoard`. Board themes are
   listed in `BoardThemes`; the wood theme's grain is drawn in code (`BoardWood.kt`), with no image
   files. A theme or piece-set id, and a `BoardPlacement` key (Settings > Board > Board position:
-  `top`, `centre`, `bottom`), is saved in DataStore and export files: never rename one. A new piece set needs its
+  `top`, `centre`, `bottom`), and an `ArrowGesture` key (`arrow_gesture`: `hold`, `double_tap`,
+  `both`), is saved in DataStore and export files: never rename one. A new piece set needs its
   owner-approved licence, its folder and `index.json` entry, and its id in
   `PieceSetCatalog.SHIPPED_IDS` (a unit test checks they match).
+- Arrows (v1.0.0): `ChessBoard` takes them only when given an `arrowStart` (the puzzle and
+  analysis boards pass `settings.arrowStart()` and `rememberArrowStartFeedback`); every other board
+  takes none. The arrow set and the gesture state machine are plain Kotlin in
+  `ui.board.BoardArrows` (`ArrowGestures`, JVM-tested); `ChessBoard.kt` feeds it touches, using the
+  system long-press and double-tap times, and never delays a tap or a drag. Arrows live in
+  `ChessBoardState`, are cleared whenever the position changes, and are never saved or reported.
+  Tests read them from the `BoardTestTags.Arrows` node (`BoardSemantics`).
 - Settings are read before the first frame (`MainActivity` draws nothing until then), so the app
   never flashes the wrong colours. Settings changes go through `SettingsRepository.apply`. Only
   owner-approved assets may ship: the five piece sets and two sounds listed in TODO.md. The vibration

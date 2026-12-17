@@ -70,6 +70,8 @@ class SettingsRepositoryTest {
         assertEquals(false, settings.vibration)
         // Proposed: the board at the top, as before the setting existed.
         assertEquals(BoardPlacement.Top, settings.boardPlacement)
+        // Proposed: arrows start with a hold or a double tap, both.
+        assertEquals(ArrowGesture.Both, settings.arrowGesture)
     }
 
     @Test
@@ -158,6 +160,7 @@ class SettingsRepositoryTest {
                 it[SettingsRepository.ACCENT] = "chartreuse"
                 it[SettingsRepository.GRAPH_AXIS] = "weeks"
                 it[SettingsRepository.BOARD_POSITION] = "middle"
+                it[SettingsRepository.ARROW_GESTURE] = "long_press"
                 it[booleanPreferencesKey("sounds")] = true
             }
         }
@@ -203,6 +206,10 @@ class SettingsRepositoryTest {
         assertEquals(listOf("top", "centre", "bottom"), BoardPlacement.entries.map { it.key })
         assertEquals(null, BoardPlacement.of("center"))
         assertEquals(null, BoardPlacement.of(null))
+        assertEquals("arrow_gesture", SettingsRepository.ARROW_GESTURE.name)
+        assertEquals(listOf("hold", "double_tap", "both"), ArrowGesture.entries.map { it.key })
+        assertEquals(null, ArrowGesture.of("off"))
+        assertEquals(null, ArrowGesture.of(null))
     }
 
     @Test
@@ -211,6 +218,7 @@ class SettingsRepositoryTest {
             showCoordinates = false, animatePieces = false, reviewsEnabled = false, boardThemeId = "wood",
             pieceSetId = "fantasy", themeMode = ThemeMode.Dark, accent = AccentColor.Red, dynamicColor = true,
             sounds = true, vibration = true, graphAxis = GraphAxis.Dates, boardPlacement = BoardPlacement.Centre,
+            arrowGesture = ArrowGesture.DoubleTap,
         )
         val first = repository()
         val map = runBlocking {
@@ -226,10 +234,12 @@ class SettingsRepositoryTest {
             first.apply(SettingChange.Vibration(true))
             first.apply(SettingChange.RatingGraphAxis(GraphAxis.Dates))
             first.apply(SettingChange.BoardPosition(BoardPlacement.Centre))
+            first.apply(SettingChange.DrawArrowsWith(ArrowGesture.DoubleTap))
             first.toExportMap()
         }
         assertEquals(wanted, first.current())
-        assertEquals(12, map.size)
+        assertEquals(13, map.size)
+        assertEquals("double_tap", map["arrow_gesture"])
         assertEquals("centre", map["board_position"])
         assertEquals("dates", map["graph_axis"])
         assertEquals("false", map["show_coordinates"])
@@ -269,7 +279,7 @@ class SettingsRepositoryTest {
     fun `an export file from before the board position keeps the default, or the value already chosen`() {
         val repository = repository()
         // What v0.7.0 to v0.9.x wrote: every setting but the board position.
-        val old = runBlocking { repository.toExportMap() } - "board_position" + ("accent" to "red")
+        val old = runBlocking { repository.toExportMap() } - "board_position" - "arrow_gesture" + ("accent" to "red")
         assertEquals(11, old.size)
         runBlocking { repository.restoreFromExportMap(old) }
         assertEquals(Settings(accent = AccentColor.Red), repository.current())
@@ -293,5 +303,36 @@ class SettingsRepositoryTest {
         assertEquals(GraphAxis.Dates, repository.current().graphAxis)
         closeAll()
         assertEquals(GraphAxis.Dates, repository().current().graphAxis)
+    }
+
+    @Test
+    fun `each arrow gesture is kept, also by a new repository on the same file`() {
+        for (gesture in listOf(ArrowGesture.Hold, ArrowGesture.DoubleTap, ArrowGesture.Both, ArrowGesture.Hold)) {
+            runBlocking { repository().apply(SettingChange.DrawArrowsWith(gesture)) }
+            closeAll()
+            assertEquals(gesture, repository().current().arrowGesture)
+            closeAll()
+        }
+    }
+
+    @Test
+    fun `an export file from before the arrow gesture keeps the default, or the value already chosen`() {
+        val repository = repository()
+        // What v0.7.0 to v1.0.0 before arrows wrote: every setting but the arrow gesture.
+        val old = runBlocking { repository.toExportMap() } - "arrow_gesture" + ("accent" to "red")
+        assertEquals(12, old.size)
+        runBlocking { repository.restoreFromExportMap(old) }
+        assertEquals(Settings(accent = AccentColor.Red), repository.current())
+        assertEquals(ArrowGesture.Both, repository.current().arrowGesture)
+
+        runBlocking {
+            repository.apply(SettingChange.DrawArrowsWith(ArrowGesture.Hold))
+            repository.restoreFromExportMap(old)
+        }
+        assertEquals(ArrowGesture.Hold, repository.current().arrowGesture)
+        runBlocking { repository.restoreFromExportMap(mapOf("arrow_gesture" to "off")) }
+        assertEquals(ArrowGesture.Hold, repository.current().arrowGesture, "an unknown value is skipped")
+        runBlocking { repository.restoreFromExportMap(mapOf("arrow_gesture" to "double_tap")) }
+        assertEquals(ArrowGesture.DoubleTap, repository.current().arrowGesture)
     }
 }

@@ -13,6 +13,10 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.click as touch
+import androidx.compose.ui.test.doubleClick
+import androidx.compose.ui.test.longClick
+import androidx.compose.ui.test.performTouchInput
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.osu87.chesspuzzles.R
@@ -25,7 +29,9 @@ import io.github.osu87.chesspuzzles.core.engine.ScoreBound
 import io.github.osu87.chesspuzzles.core.puzzle.SolutionLine
 import io.github.osu87.chesspuzzles.data.engine.AnalysisEngine
 import io.github.osu87.chesspuzzles.data.engine.EngineState
+import io.github.osu87.chesspuzzles.data.settings.ArrowGesture
 import io.github.osu87.chesspuzzles.data.settings.Settings
+import io.github.osu87.chesspuzzles.ui.board.BoardSemantics
 import io.github.osu87.chesspuzzles.ui.board.BoardTestTags
 import io.github.osu87.chesspuzzles.ui.board.Square
 import io.github.osu87.chesspuzzles.ui.puzzle.AppTestPuzzles
@@ -221,5 +227,38 @@ class AnalysisScreenTest {
         rule.waitForIdle()
         gaps().let { (a, b) -> above = a; below = b }
         assertTrue(above > 35f && kotlin.math.abs(above - below) <= 2f, "centre: above $above, below $below")
+    }
+
+    @Test
+    fun arrowsAreDrawnOnTheAnalysisBoardAndGoWhenThePositionChanges() {
+        show()
+        val board = rule.onNodeWithTag(BoardTestTags.Board)
+        fun at(name: String) =
+            square(name).fetchSemanticsNode().boundsInRoot.center - board.fetchSemanticsNode().boundsInRoot.topLeft
+        fun arrows(): List<String> =
+            rule.onNodeWithTag(BoardTestTags.Arrows).fetchSemanticsNode().config.getOrNull(BoardSemantics.Arrows)!!
+        val asked = engine.asked.size
+
+        board.performTouchInput { longClick(at("b7")) }
+        board.performTouchInput { touch(at("b8")) }
+        board.performTouchInput { doubleClick(at("g6")) }
+        board.performTouchInput { touch(at("h5")) }
+
+        assertEquals(listOf("b7b8", "g6h5"), arrows())
+        assertEquals("b8, empty", describe("b8"))
+        rule.onNodeWithTag(AnalysisTestTags.sideMove(0)).assertDoesNotExist()
+        assertEquals(asked, engine.asked.size, "an arrow is not a move: the engine is not asked again")
+
+        // Stepping through the moves shows another position, without the arrows.
+        click(AnalysisTestTags.Previous)
+        rule.waitUntil(5_000) { describe("h6") == "h6, black king" }
+        assertEquals(emptyList(), arrows())
+
+        // Settings > Board > Draw arrows with: hold only.
+        settings.value = Settings(arrowGesture = ArrowGesture.Hold)
+        rule.waitForIdle()
+        board.performTouchInput { doubleClick(at("b7")) }
+        board.performTouchInput { touch(at("b8")) }
+        assertEquals(emptyList(), arrows())
     }
 }

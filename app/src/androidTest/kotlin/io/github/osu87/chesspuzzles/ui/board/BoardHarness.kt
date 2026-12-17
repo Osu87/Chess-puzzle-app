@@ -19,6 +19,9 @@ import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.ComposeContentTestRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.click
+import androidx.compose.ui.test.doubleClick
+import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -35,6 +38,12 @@ internal class BoardHarness(private val rule: ComposeContentTestRule, start: Boa
     var highlights by mutableStateOf(BoardHighlights.None)
     var showCoordinates by mutableStateOf(true)
     var animate by mutableStateOf(true)
+
+    /** Null: no arrows, as on every board before arrows were added. */
+    var arrowStart: ArrowStart? by mutableStateOf(null)
+
+    /** How often the board has said that arrow drawing started. */
+    var arrowStarts = 0
 
     /**
      * The system's own pieces unless a test says otherwise: they are there from the first frame,
@@ -72,6 +81,8 @@ internal class BoardHarness(private val rule: ComposeContentTestRule, start: Boa
                 showCoordinates = showCoordinates,
                 animate = animate,
                 pieceSet = pieceSet,
+                arrowStart = arrowStart,
+                onArrowStart = { arrowStarts++ },
             )
         }
     }
@@ -125,6 +136,54 @@ internal class BoardHarness(private val rule: ComposeContentTestRule, start: Boa
         startDrag(from, to)
         endDrag()
     }
+
+    /** A real tap on the square, through the board's touch handling (not the square's click action). */
+    fun touchTap(name: String) {
+        val at = center(name)
+        board.performTouchInput { click(at) }
+    }
+
+    /** Two taps on the square within the double-tap time. */
+    fun doubleTap(name: String) {
+        val at = center(name)
+        board.performTouchInput { doubleClick(at) }
+    }
+
+    /** Two taps on the square a second apart: not a double tap. */
+    fun twoSlowTaps(name: String) {
+        val at = center(name)
+        board.performTouchInput {
+            click(at)
+            advanceEventTime(1_000)
+            click(at)
+        }
+    }
+
+    /** A finger held still on the square for longer than the long-press time, then lifted. */
+    fun hold(name: String) {
+        val at = center(name)
+        board.performTouchInput { longClick(at) }
+    }
+
+    /** A finger held still on [from] for longer than the long-press time, then dragged to [to] and lifted. */
+    fun holdAndDrag(from: String, to: String, lift: Boolean = true) {
+        val start = center(from)
+        val end = center(to)
+        board.performTouchInput {
+            down(start)
+            advanceEventTime(viewConfiguration.longPressTimeoutMillis + 100)
+            for (step in 1..DRAG_STEPS) moveTo(lerp(start, end, step / DRAG_STEPS.toFloat()))
+            if (lift) up()
+        }
+    }
+
+    /** The arrows on the board, oldest first, as "e2e4". */
+    fun arrows(): List<String> =
+        rule.onNodeWithTag(BoardTestTags.Arrows).fetchSemanticsNode().config.getOrNull(BoardSemantics.Arrows)!!
+
+    /** The square an arrow is being started from, or null. */
+    fun arrowFrom(): String? =
+        rule.onNodeWithTag(BoardTestTags.Arrows).fetchSemanticsNode().config.getOrNull(BoardSemantics.ArrowFrom)
 
     /** The board's pixels as they are on screen now. */
     fun picture(): Picture {

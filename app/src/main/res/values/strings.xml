@@ -211,6 +211,11 @@
     <string name="settings_board_position_top">Top</string>
     <string name="settings_board_position_centre">Centre</string>
     <string name="settings_board_position_bottom">Bottom</string>
+    <string name="settings_arrows">Draw arrows with</string>
+    <string name="settings_arrows_hold">Hold</string>
+    <string name="settings_arrows_double_tap">Double tap</string>
+    <string name="settings_arrows_both">Both</string>
+    <string name="settings_arrows_detail">To draw an arrow on the puzzle or analysis board, hold a piece down or tap it twice, then tap or drag to the square it points to. Draw the same arrow again to remove it. Arrows go when a move is played.</string>
     <string name="settings_board_position_detail">Where the board and its buttons go on the puzzle and analysis screens when there is room to spare. Only when the phone is upright.</string>
     <string name="settings_mode">Light or dark</string>
     <string name="settings_mode_system">Follow phone</string>

@@ -5,8 +5,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.layout
+import io.github.osu87.chesspuzzles.data.settings.ArrowGesture
 import io.github.osu87.chesspuzzles.data.settings.BoardPlacement
 import io.github.osu87.chesspuzzles.data.settings.Settings
+import io.github.osu87.chesspuzzles.ui.board.ArrowStart
 import io.github.osu87.chesspuzzles.ui.board.BoardTheme
 import io.github.osu87.chesspuzzles.ui.board.BoardThemes
 import io.github.osu87.chesspuzzles.ui.board.PieceSet
@@ -22,6 +24,13 @@ fun Settings.boardTheme(): BoardTheme = BoardThemes.byId(boardThemeId)
 
 /** The piece set the player chose. */
 fun Settings.pieceSet(): PieceSet = SvgPieceSet(pieceSetId)
+
+/** What starts an arrow on the puzzle and analysis boards: pass it to `ChessBoard` as `arrowStart`. */
+fun Settings.arrowStart(): ArrowStart = when (arrowGesture) {
+    ArrowGesture.Hold -> ArrowStart.Hold
+    ArrowGesture.DoubleTap -> ArrowStart.DoubleTap
+    ArrowGesture.Both -> ArrowStart.Both
+}
 
 /*
  * Where the board goes (Settings > Board > Board position). The puzzle and analysis screens use

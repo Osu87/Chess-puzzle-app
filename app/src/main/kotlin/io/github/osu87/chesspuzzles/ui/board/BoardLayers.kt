@@ -22,6 +22,8 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.painter.Painter
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
@@ -29,9 +31,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 
 /*
- * The board is drawn in three layers, each of which redraws only when something it shows changes:
- * the squares with their highlights and coordinates, the pieces standing on their squares, and on
- * top whatever is moving (sliding pieces, the dragged piece) with the move marks.
+ * The board is drawn in layers, each of which redraws only when something it shows changes: the
+ * squares with their highlights and coordinates, the pieces standing on their squares, the
+ * player's arrows (on a board that takes them), and on top whatever is moving (sliding pieces, the
+ * dragged piece) with the move marks.
  */
 
 /** The twelve painters of a piece set, looked up by piece. */
@@ -210,6 +213,71 @@ internal fun MovingLayer(
     )
 }
 
+/**
+ * The player's arrows, over the pieces, with the ring on the square an arrow is being started from
+ * and the arrow following the finger. Only on a board that takes arrows. Its semantics list the
+ * arrows for tests ([BoardSemantics]).
+ */
+@Composable
+internal fun ArrowLayer(state: ChessBoardState, theme: BoardTheme, modifier: Modifier) {
+    val arrows = state.arrows
+    val from = state.arrowFrom
+    Spacer(
+        modifier
+            .testTag(BoardTestTags.Arrows)
+            .semantics {
+                this[BoardSemantics.Arrows] = arrows.arrows.map { it.toString() }
+                if (from != null) this[BoardSemantics.ArrowFrom] = from.name
+            }
+            .drawBehind {
+                val side = size.minDimension
+                val cell = side / 8f
+                val bottomSide = state.bottomSide
+                fun centre(square: Square) = Offset(
+                    (cellEdge(square.column(bottomSide), side) + cellEdge(square.column(bottomSide) + 1, side)) / 2f,
+                    (cellEdge(square.row(bottomSide), side) + cellEdge(square.row(bottomSide) + 1, side)) / 2f,
+                )
+                for (arrow in arrows.arrows) drawArrow(centre(arrow.from), centre(arrow.to), cell, theme.arrow)
+                if (from != null) {
+                    drawCircle(
+                        theme.arrow,
+                        radius = cell * (0.5f - ARROW_RING_WIDTH / 2f),
+                        center = centre(from),
+                        style = Stroke(cell * ARROW_RING_WIDTH),
+                    )
+                    val to = state.arrowTo
+                    if (to != null && to != from) drawArrow(centre(from), centre(to), cell, theme.arrow)
+                }
+            },
+    )
+}
+
+/**
+ * A straight arrow from [start] to near [end], [cell] being a square's width: a shaft and a head,
+ * filled as one shape so that its see-through colour is even all over.
+ */
+private fun DrawScope.drawArrow(start: Offset, end: Offset, cell: Float, color: Color) {
+    val length = (end - start).getDistance()
+    if (length <= 0f) return
+    val along = (end - start) / length
+    val across = Offset(-along.y, along.x)
+    val tip = end - along * (cell * ARROW_TIP_SHORT)
+    val base = tip - along * (cell * ARROW_HEAD_LENGTH)
+    val shaft = across * (cell * ARROW_SHAFT_WIDTH / 2f)
+    val head = across * (cell * ARROW_HEAD_WIDTH / 2f)
+    val path = Path().apply {
+        moveTo(start.x + shaft.x, start.y + shaft.y)
+        lineTo(base.x + shaft.x, base.y + shaft.y)
+        lineTo(base.x + head.x, base.y + head.y)
+        lineTo(tip.x, tip.y)
+        lineTo(base.x - head.x, base.y - head.y)
+        lineTo(base.x - shaft.x, base.y - shaft.y)
+        lineTo(start.x - shaft.x, start.y - shaft.y)
+        close()
+    }
+    drawPath(path, color)
+}
+
 private class CoordinateLabels(val files: List<TextLayoutResult>, val ranks: List<TextLayoutResult>)
 
 /** The area of the square in [column] and [row] on a board [side] pixels wide. */
@@ -317,3 +385,8 @@ private const val DOT_RADIUS = 0.16f
 private const val RING_WIDTH = 0.09f
 private const val DRAG_TARGET_RADIUS = 1.0f
 private const val GHOST_ALPHA = 0.35f
+private const val ARROW_SHAFT_WIDTH = 0.2f
+private const val ARROW_HEAD_WIDTH = 0.56f
+private const val ARROW_HEAD_LENGTH = 0.42f
+private const val ARROW_TIP_SHORT = 0.12f
+private const val ARROW_RING_WIDTH = 0.09f

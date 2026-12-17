@@ -14,6 +14,7 @@ import io.github.osu87.chesspuzzles.data.progress.MadeUpHistory
 import io.github.osu87.chesspuzzles.data.progress.ProgressDatabase
 import io.github.osu87.chesspuzzles.data.progress.ProgressRepository
 import io.github.osu87.chesspuzzles.data.settings.AccentColor
+import io.github.osu87.chesspuzzles.data.settings.ArrowGesture
 import io.github.osu87.chesspuzzles.data.settings.BoardPlacement
 import io.github.osu87.chesspuzzles.data.settings.GraphAxis
 import io.github.osu87.chesspuzzles.data.settings.Settings
@@ -129,6 +130,7 @@ class BackupRoundTripTest {
         settings.setAccent(AccentColor.Purple)
         settings.setSounds(true)
         settings.setBoardPlacement(BoardPlacement.Bottom)
+        settings.setArrowGesture(ArrowGesture.Hold)
         val before = backups.currentExport()
         val summaryBefore = summary()
         val countsBefore = progress.currentPeriodCounts()
@@ -195,6 +197,43 @@ class BackupRoundTripTest {
             assertEquals(BoardPlacement.Top, settings.settings.first().boardPlacement)
             backups.replaceWith(assertIs<LoadResult.Loaded>(read(file)).export)
             assertEquals(placement, settings.settings.first().boardPlacement)
+        }
+    }
+
+    @Test
+    fun aFileFromBeforeTheArrowSettingStillLoadsAndTheSettingKeepsItsValue() = runBlocking {
+        madeUpHistory()
+        settings.setAccent(AccentColor.Blue)
+        val new = String(exportBytes(), Charsets.UTF_8)
+        assertTrue(new.contains("\"arrow_gesture\": \"both\""), new.take(700))
+        // A file from before arrows: the same, without the arrow setting.
+        val old = new.replace(Regex(",?\\s*\"arrow_gesture\": \"both\""), "")
+        assertFalse(old.contains("arrow_gesture"))
+        val before = backups.currentExport()
+
+        wipe()
+        open()
+        backups.replaceWith(assertIs<LoadResult.Loaded>(read(old.toByteArray())).export)
+        assertTrue(sameProgress(before, backups.currentExport()))
+        assertEquals(Settings(accent = AccentColor.Blue), settings.settings.first())
+        assertEquals(ArrowGesture.Both, settings.settings.first().arrowGesture)
+
+        // On a phone where it was already chosen, a file without it leaves it as it is.
+        settings.setArrowGesture(ArrowGesture.DoubleTap)
+        backups.replaceWith(assertIs<LoadResult.Loaded>(read(old.toByteArray())).export)
+        assertEquals(ArrowGesture.DoubleTap, settings.settings.first().arrowGesture)
+    }
+
+    @Test
+    fun theArrowSettingGoesIntoANewFileAndComesBack() = runBlocking {
+        for (gesture in ArrowGesture.entries) {
+            settings.setArrowGesture(gesture)
+            val file = exportBytes()
+            assertTrue(String(file, Charsets.UTF_8).contains("\"arrow_gesture\": \"${gesture.key}\""))
+            settings.resetAll()
+            assertEquals(ArrowGesture.Both, settings.settings.first().arrowGesture)
+            backups.replaceWith(assertIs<LoadResult.Loaded>(read(file)).export)
+            assertEquals(gesture, settings.settings.first().arrowGesture)
         }
     }
 

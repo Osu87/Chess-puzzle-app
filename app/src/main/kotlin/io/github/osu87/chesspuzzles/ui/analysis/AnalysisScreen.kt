@@ -58,6 +58,8 @@ import io.github.osu87.chesspuzzles.core.engine.Evaluation
 import io.github.osu87.chesspuzzles.data.engine.EngineState
 import io.github.osu87.chesspuzzles.data.settings.Settings
 import io.github.osu87.chesspuzzles.ui.feedback.MoveFeedbackEffect
+import io.github.osu87.chesspuzzles.ui.feedback.rememberArrowStartFeedback
+import io.github.osu87.chesspuzzles.ui.settings.arrowStart
 import io.github.osu87.chesspuzzles.data.settings.BoardPlacement
 import io.github.osu87.chesspuzzles.ui.settings.arrangement
 import io.github.osu87.chesspuzzles.ui.settings.boardTheme
@@ -193,6 +195,7 @@ private val BarWidth = 14.dp
 @Composable
 private fun BoardWithBar(state: AnalysisUiState, viewModel: AnalysisViewModel, settings: Settings, size: Dp) {
     val boardSize = size - BarWidth
+    val arrowFeedback = rememberArrowStartFeedback(settings.vibration)
     Row(Modifier.size(width = size, height = boardSize)) {
         EvaluationBar(state.engine, state.bottomSide, Modifier.width(BarWidth).fillMaxHeight())
         // A new puzzle or a refused move is a new board: its pieces appear rather than slide.
@@ -210,6 +213,8 @@ private fun BoardWithBar(state: AnalysisUiState, viewModel: AnalysisViewModel, s
                 animate = settings.animatePieces,
                 pieceSet = settings.pieceSet(),
                 theme = settings.boardTheme(),
+                arrowStart = settings.arrowStart(),
+                onArrowStart = arrowFeedback,
             )
         }
     }

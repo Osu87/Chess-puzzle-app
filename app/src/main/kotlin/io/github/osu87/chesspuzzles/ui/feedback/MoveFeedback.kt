@@ -148,3 +148,15 @@ fun MoveFeedbackEffect(position: BoardPosition, lastMove: BoardMove?, sound: Boo
 private class PreviousPosition {
     var value: BoardPosition? = null
 }
+
+/**
+ * What a board calls when the player starts an arrow on a piece (its `onArrowStart`): a short
+ * vibration while [vibration] is on, the same haptic feedback as a long press. Nothing otherwise.
+ */
+@Composable
+fun rememberArrowStartFeedback(vibration: Boolean): () -> Unit {
+    val view = LocalView.current
+    return remember(view, vibration) {
+        { if (vibration) view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS) }
+    }
+}

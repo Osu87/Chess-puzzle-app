@@ -43,6 +43,8 @@ import io.github.osu87.chesspuzzles.core.model.PuzzleResult
 import io.github.osu87.chesspuzzles.ui.RatingText
 import io.github.osu87.chesspuzzles.data.settings.Settings
 import io.github.osu87.chesspuzzles.ui.feedback.MoveFeedbackEffect
+import io.github.osu87.chesspuzzles.ui.feedback.rememberArrowStartFeedback
+import io.github.osu87.chesspuzzles.ui.settings.arrowStart
 import io.github.osu87.chesspuzzles.ui.settings.arrangement
 import io.github.osu87.chesspuzzles.ui.settings.boardTheme
 import io.github.osu87.chesspuzzles.ui.settings.rememberSteadyHeight
@@ -101,6 +103,7 @@ fun PuzzleScreen(
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     MoveFeedbackEffect(state.position, state.highlights.lastMove, settings.sounds, settings.vibration)
+    val arrowFeedback = rememberArrowStartFeedback(settings.vibration)
 
     val board: @Composable (Modifier) -> Unit = { boardModifier ->
         // A new puzzle is a new board: its pieces appear rather than slide there.
@@ -118,6 +121,8 @@ fun PuzzleScreen(
                 animate = settings.animatePieces,
                 pieceSet = settings.pieceSet(),
                 theme = settings.boardTheme(),
+                arrowStart = settings.arrowStart(),
+                onArrowStart = arrowFeedback,
             )
         }
     }

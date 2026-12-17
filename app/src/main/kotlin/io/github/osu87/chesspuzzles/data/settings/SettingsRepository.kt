@@ -74,6 +74,27 @@ enum class BoardPlacement(val key: String) {
     }
 }
 
+/**
+ * What starts an arrow on the puzzle and analysis boards (**Decided**: a choice of hold, double
+ * tap, or both; **Proposed**: both by default, and no "off"). The [key]s are stored and go into
+ * export files: never rename one.
+ */
+enum class ArrowGesture(val key: String) {
+    /** Holding a piece down. */
+    Hold("hold"),
+
+    /** Tapping a piece twice. */
+    DoubleTap("double_tap"),
+
+    /** Either. */
+    Both("both"),
+    ;
+
+    companion object {
+        fun of(key: String?): ArrowGesture? = entries.firstOrNull { it.key == key }
+    }
+}
+
 /** The player's settings. The defaults are the owner's decisions in TODO.md, or marked **Proposed**. */
 data class Settings(
     /** Letters and numbers along the board's edges. **Decided**: shown by default. */
@@ -109,6 +130,8 @@ data class Settings(
     val graphAxis: GraphAxis = GraphAxis.Puzzles,
     /** Where the board goes when there is room to spare. **Proposed**: at the top, as before. */
     val boardPlacement: BoardPlacement = BoardPlacement.Top,
+    /** What starts an arrow on the board. **Proposed**: a hold or a double tap, both. */
+    val arrowGesture: ArrowGesture = ArrowGesture.Both,
 ) {
     companion object {
         const val DEFAULT_BOARD_THEME = "brown"
@@ -130,6 +153,7 @@ sealed interface SettingChange {
     data class Vibration(val on: Boolean) : SettingChange
     data class RatingGraphAxis(val axis: GraphAxis) : SettingChange
     data class BoardPosition(val placement: BoardPlacement) : SettingChange
+    data class DrawArrowsWith(val gesture: ArrowGesture) : SettingChange
 }
 
 /**
@@ -160,6 +184,7 @@ class SettingsRepository(
             vibration = prefs[VIBRATION] ?: DEFAULTS.vibration,
             graphAxis = GraphAxis.of(prefs[GRAPH_AXIS]) ?: DEFAULTS.graphAxis,
             boardPlacement = BoardPlacement.of(prefs[BOARD_POSITION]) ?: DEFAULTS.boardPlacement,
+            arrowGesture = ArrowGesture.of(prefs[ARROW_GESTURE]) ?: DEFAULTS.arrowGesture,
         )
     }.distinctUntilChanged()
 
@@ -213,6 +238,10 @@ class SettingsRepository(
         store.edit { it[BOARD_POSITION] = placement.key }
     }
 
+    suspend fun setArrowGesture(gesture: ArrowGesture) {
+        store.edit { it[ARROW_GESTURE] = gesture.key }
+    }
+
     /** Saves [change]. */
     suspend fun apply(change: SettingChange) {
         when (change) {
@@ -228,6 +257,7 @@ class SettingsRepository(
             is SettingChange.Vibration -> setVibration(change.on)
             is SettingChange.RatingGraphAxis -> setGraphAxis(change.axis)
             is SettingChange.BoardPosition -> setBoardPlacement(change.placement)
+            is SettingChange.DrawArrowsWith -> setArrowGesture(change.gesture)
         }
     }
 
@@ -250,6 +280,7 @@ class SettingsRepository(
             VIBRATION.name to current.vibration.toString(),
             GRAPH_AXIS.name to current.graphAxis.key,
             BOARD_POSITION.name to current.boardPlacement.key,
+            ARROW_GESTURE.name to current.arrowGesture.key,
         )
     }
 
@@ -273,6 +304,7 @@ class SettingsRepository(
             AccentColor.of(values[ACCENT.name])?.let { prefs[ACCENT] = it.key }
             GraphAxis.of(values[GRAPH_AXIS.name])?.let { prefs[GRAPH_AXIS] = it.key }
             BoardPlacement.of(values[BOARD_POSITION.name])?.let { prefs[BOARD_POSITION] = it.key }
+            ArrowGesture.of(values[ARROW_GESTURE.name])?.let { prefs[ARROW_GESTURE] = it.key }
         }
     }
 
@@ -297,5 +329,8 @@ class SettingsRepository(
 
         /** Added in v1.0.0: export files from before have no value, and it keeps its own. */
         internal val BOARD_POSITION = stringPreferencesKey("board_position")
+
+        /** Added in v1.0.0: export files from before have no value, and it keeps its own. */
+        internal val ARROW_GESTURE = stringPreferencesKey("arrow_gesture")
     }
 }

@@ -10,6 +10,9 @@ import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.click
+import androidx.compose.ui.test.doubleClick
+import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.geometry.lerp
 import androidx.test.core.app.ApplicationProvider
@@ -21,6 +24,7 @@ import io.github.osu87.chesspuzzles.ui.RatingText
 import io.github.osu87.chesspuzzles.core.model.Puzzle
 import io.github.osu87.chesspuzzles.data.puzzles.PuzzleSupplier
 import io.github.osu87.chesspuzzles.data.settings.Settings
+import io.github.osu87.chesspuzzles.ui.board.BoardSemantics
 import io.github.osu87.chesspuzzles.ui.board.BoardTestTags
 import io.github.osu87.chesspuzzles.ui.board.PieceType
 import io.github.osu87.chesspuzzles.ui.board.Square
@@ -351,5 +355,71 @@ class PuzzleScreenTest {
         assertEquals(attempts, recorder.attempts)
         assertEquals(rating, recorder.rating)
         assertEquals(1, recorder.results)
+    }
+
+    // --- Arrows ---
+
+    private val board get() = rule.onNodeWithTag(BoardTestTags.Board)
+
+    private fun at(name: String) =
+        square(name).fetchSemanticsNode().boundsInRoot.center - board.fetchSemanticsNode().boundsInRoot.topLeft
+
+    private fun arrows(): List<String> =
+        rule.onNodeWithTag(BoardTestTags.Arrows).fetchSemanticsNode().config.getOrNull(BoardSemantics.Arrows)!!
+
+    private fun holdThenTap(from: String, to: String) {
+        val start = at(from)
+        val end = at(to)
+        board.performTouchInput { longClick(start) }
+        board.performTouchInput { click(end) }
+    }
+
+    private fun doubleTapThenTap(from: String, to: String) {
+        val start = at(from)
+        val end = at(to)
+        board.performTouchInput { doubleClick(start) }
+        board.performTouchInput { click(end) }
+    }
+
+    @Test
+    fun arrowsAreNotMovesAndGoWithAMoveAndWithTheNextPuzzle() {
+        show(AppTestPuzzles.MATE_IN_TWO, AppTestPuzzles.TWO_MATES)
+        waitForStatus(string(R.string.puzzle_your_turn, white))
+        val rating = recorder.rating
+
+        // The right move and a wrong one, both drawn, neither played.
+        holdThenTap("h1", "h5")
+        doubleTapThenTap("b7", "b8")
+        // A black piece too, to a square it cannot reach.
+        holdThenTap("d6", "h2")
+        assertEquals(listOf("h1h5", "b7b8", "d6h2"), arrows())
+        assertEquals(string(R.string.puzzle_your_turn, white), status())
+        assertEquals("b8, empty", describe("b8"))
+        assertEquals("h5, empty", describe("h5"))
+        assertEquals(0, recorder.results)
+        assertEquals(rating, recorder.rating)
+
+        tap("h1", "h5")
+        assertEquals(string(R.string.puzzle_correct), status())
+        assertEquals(emptyList(), arrows())
+
+        // The reply comes; an arrow drawn after it stays until the next move.
+        rule.waitUntil(5_000) { describe("h5") == "h5, black pawn" }
+        holdThenTap("b7", "g7")
+        assertEquals(listOf("b7g7"), arrows())
+        drag("b7", "g7")
+        waitForStatus(string(R.string.puzzle_solved))
+        assertEquals(emptyList(), arrows())
+        assertEquals(1, recorder.results)
+        val solved = recorder.rating
+
+        // The finished board still takes arrows; the next puzzle starts with none.
+        doubleTapThenTap("g7", "a1")
+        assertEquals(listOf("g7a1"), arrows())
+        rule.onNodeWithTag(PuzzleTestTags.Next).performClick()
+        waitForStatus(string(R.string.puzzle_your_turn, white))
+        assertEquals(emptyList(), arrows())
+        assertEquals(1, recorder.results)
+        assertEquals(solved, recorder.rating)
     }
 }

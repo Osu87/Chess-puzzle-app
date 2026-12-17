@@ -53,6 +53,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import io.github.osu87.chesspuzzles.R
 import io.github.osu87.chesspuzzles.data.settings.AccentColor
+import io.github.osu87.chesspuzzles.data.settings.ArrowGesture
 import io.github.osu87.chesspuzzles.data.settings.BoardPlacement
 import io.github.osu87.chesspuzzles.data.settings.SettingChange
 import io.github.osu87.chesspuzzles.data.settings.Settings
@@ -92,6 +93,7 @@ object SettingsTestTags {
     fun pieceSet(id: String) = "settings-pieces-$id"
     fun mode(mode: ThemeMode) = "settings-mode-${mode.key}"
     fun boardPosition(placement: BoardPlacement) = "settings-board-position-${placement.key}"
+    fun arrowGesture(gesture: ArrowGesture) = "settings-arrows-${gesture.key}"
     fun accent(accent: AccentColor) = "settings-accent-${accent.key}"
 }
 
@@ -153,6 +155,14 @@ fun SettingsScreen(
             BoardPositionPicker(settings.boardPlacement) { onChange(SettingChange.BoardPosition(it)) }
             Text(
                 stringResource(R.string.settings_board_position_detail),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(top = 4.dp),
+            )
+            Label(R.string.settings_arrows)
+            ArrowGesturePicker(settings.arrowGesture) { onChange(SettingChange.DrawArrowsWith(it)) }
+            Text(
+                stringResource(R.string.settings_arrows_detail),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(top = 4.dp),
@@ -390,6 +400,26 @@ private fun BoardPositionPicker(selected: BoardPlacement, onPick: (BoardPlacemen
                 onClick = { onPick(placement) },
                 shape = SegmentedButtonDefaults.itemShape(index, choices.size),
                 modifier = Modifier.testTag(SettingsTestTags.boardPosition(placement)),
+            ) { Text(stringResource(label)) }
+        }
+    }
+}
+
+@Composable
+private fun ArrowGesturePicker(selected: ArrowGesture, onPick: (ArrowGesture) -> Unit) {
+    val choices = listOf(
+        ArrowGesture.Hold to R.string.settings_arrows_hold,
+        ArrowGesture.DoubleTap to R.string.settings_arrows_double_tap,
+        ArrowGesture.Both to R.string.settings_arrows_both,
+    )
+    SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
+        for ((index, entry) in choices.withIndex()) {
+            val (gesture, label) = entry
+            SegmentedButton(
+                selected = gesture == selected,
+                onClick = { onPick(gesture) },
+                shape = SegmentedButtonDefaults.itemShape(index, choices.size),
+                modifier = Modifier.testTag(SettingsTestTags.arrowGesture(gesture)),
             ) { Text(stringResource(label)) }
         }
     }

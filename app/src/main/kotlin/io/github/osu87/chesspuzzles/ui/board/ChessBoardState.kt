@@ -76,6 +76,7 @@ internal class ChessBoardState(initial: BoardPosition) {
     private var isPromotion by mutableStateOf<(Square, Square) -> Boolean>({ _, _ -> false })
     private var onMove by mutableStateOf<(BoardMove) -> Unit>({})
     private var animate by mutableStateOf(true)
+    private var onArrowStart by mutableStateOf<() -> Unit>({})
 
     /** The position the caller last passed in. */
     private var source by mutableStateOf(initial)
@@ -111,12 +112,30 @@ internal class ChessBoardState(initial: BoardPosition) {
     var batch: AnimationBatch? by mutableStateOf(null)
         private set
 
+    /** The arrows the player has drawn on the position shown. */
+    var arrows by mutableStateOf(BoardArrows.None)
+        private set
+
+    /** The square arrow drawing has started on (by a hold or a double tap), or null. */
+    var arrowFrom: Square? by mutableStateOf(null)
+        private set
+
+    /** While an arrow is being drawn, the square under the finger. Read only while drawing. */
+    var arrowTo: Square? by mutableStateOf(null)
+        private set
+
+    /** Hold, double tap and the touches after them: see [ArrowGestures]. */
+    private val arrowGestures = ArrowGestures()
+
     /** Goes up whenever a touch in progress stops counting: a gesture that began earlier is dropped. */
     var epoch by mutableIntStateOf(0)
         private set
 
     /** True if the user may move a piece now. */
     val interactive: Boolean get() = movableSide != null && !awaitingAnswer && promotion == null
+
+    /** True if the player may draw arrows now: on any board given an [ArrowStart], even a locked one. */
+    val arrowsOn: Boolean get() = arrowGestures.start != null && promotion == null
 
     /**
      * Takes in the caller's parameters. Called during composition, before anything reads the
@@ -130,8 +149,11 @@ internal class ChessBoardState(initial: BoardPosition) {
         isPromotion: (Square, Square) -> Boolean,
         onMove: (BoardMove) -> Unit,
         animate: Boolean,
+        arrowStart: ArrowStart? = null,
+        onArrowStart: () -> Unit = {},
     ) {
         this.bottomSide = bottomSide
+        this.onArrowStart = onArrowStart
         this.legalDestinations = legalDestinations
         this.isPromotion = isPromotion
         this.onMove = onMove
@@ -140,6 +162,10 @@ internal class ChessBoardState(initial: BoardPosition) {
         // selection changes.
         Snapshot.withoutReadObservation {
             if (!animate && batch != null) batch = null
+            if (arrowStart != arrowGestures.start) {
+                arrowGestures.start = arrowStart
+                if (arrowStart == null) clearArrows() else syncArrows()
+            }
             if (position != source) showFromOutside(position)
             if (movableSide != this.movableSide) {
                 this.movableSide = movableSide
@@ -161,6 +187,8 @@ internal class ChessBoardState(initial: BoardPosition) {
         promotion = null
         clearSelection()
         dropDrag()
+        // Arrows belong to the position they were drawn on.
+        clearArrows()
         when {
             diff == null -> batch = null
             // Nothing to animate: the user's own move, answered. A slide begun by a tap carries on.
@@ -214,6 +242,7 @@ internal class ChessBoardState(initial: BoardPosition) {
 
     /** The finger has moved far enough for a drag: the piece on [from] leaves its square. */
     fun startDrag(from: Square, pointer: Offset) {
+        arrowGestures.notATap()
         val piece = shown[from] ?: return
         drag = Drag(from, piece)
         dragPointer = pointer
@@ -252,6 +281,80 @@ internal class ChessBoardState(initial: BoardPosition) {
     fun cancelDrag() {
         drag = null
         dragTarget = null
+    }
+
+    // --- Arrows ---
+
+    /** True if the touch going down now draws an arrow, rather than moving a piece. */
+    val drawsArrow: Boolean get() = arrowsOn && arrowGestures.isArmed
+
+    /** Whether a press on [square] is to be timed for a hold that starts an arrow. */
+    fun watchesHold(square: Square): Boolean = arrowsOn && arrowGestures.watchesHold(shown[square] != null)
+
+    /** A press on [square] was kept still for the long-press time. True if arrow drawing started. */
+    fun onHeld(square: Square): Boolean {
+        if (!arrowsOn || !arrowGestures.held(square, shown[square] != null)) return false
+        arrowStarted()
+        return true
+    }
+
+    /**
+     * A tap on [square] that did not start on one of the user's pieces, from a finger that went down
+     * at [downMillis] and came up at [upMillis]: the second tap of a double tap starts an arrow, and
+     * anything else is an ordinary tap ([onTap]).
+     */
+    fun onTapUp(square: Square, downMillis: Long, upMillis: Long, doubleTapMillis: Long) {
+        if (doubleTapped(square, downMillis, upMillis, doubleTapMillis)) return
+        onTap(square)
+    }
+
+    /** As [onTapUp], for a tap on one of the user's pieces ([onPieceTapped]). */
+    fun onPieceTapUp(square: Square, wasSelected: Boolean, downMillis: Long, upMillis: Long, doubleTapMillis: Long) {
+        if (doubleTapped(square, downMillis, upMillis, doubleTapMillis)) return
+        onPieceTapped(wasSelected)
+    }
+
+    /** While drawing an arrow, the finger is over [square], or off the board (null). */
+    fun pointArrowAt(square: Square?) {
+        arrowGestures.pointAt(square)
+        syncArrows()
+    }
+
+    /** The finger drawing an arrow came up over [square]; [armingTouch] if it is the hold that started it. */
+    fun releaseArrow(square: Square?, armingTouch: Boolean) {
+        arrowGestures.release(square, armingTouch)?.let { arrows = arrows.toggle(it) }
+        syncArrows()
+    }
+
+    /** The touch drawing an arrow was taken away: arrow drawing stops, and no arrow is drawn. */
+    fun cancelArrow() {
+        if (arrowGestures.isArmed) arrowGestures.reset()
+        syncArrows()
+    }
+
+    private fun doubleTapped(square: Square, downMillis: Long, upMillis: Long, doubleTapMillis: Long): Boolean {
+        if (!arrowsOn) return false
+        if (!arrowGestures.tapped(square, shown[square] != null, downMillis, upMillis, doubleTapMillis)) return false
+        arrowStarted()
+        return true
+    }
+
+    private fun arrowStarted() {
+        clearSelection()
+        syncArrows()
+        onArrowStart()
+    }
+
+    private fun clearArrows() {
+        arrowGestures.reset()
+        arrows = BoardArrows.None
+        syncArrows()
+    }
+
+    private fun syncArrows() {
+        val phase = arrowGestures.phase as? ArrowPhase.Armed
+        arrowFrom = phase?.from
+        arrowTo = phase?.to
     }
 
     // --- Promotion ---
@@ -313,6 +416,7 @@ internal class ChessBoardState(initial: BoardPosition) {
         val before = shown
         val promotes = isPromotion(from, to)
         clearSelection()
+        clearArrows()
         shown = before.withMove(from, to)
         if (animate && !dropped && !promotes) {
             startBatch(

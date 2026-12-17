@@ -2,6 +2,7 @@ package io.github.osu87.chesspuzzles.ui.board
 
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.SemanticsPropertyKey
 
 /**
  * How a board looks: its squares, the colour of its coordinates and every highlight. The highlight
@@ -33,11 +34,22 @@ data class BoardTheme(
     val hint: Color,
     val wrongMove: Color,
     val correctMove: Color,
+    /**
+     * The arrows the player draws, and the ring on the square an arrow starts from. See-through,
+     * drawn over the pieces. Deep green unless that would sink into the squares.
+     */
+    val arrow: Color = DEFAULT_ARROW,
     val coordinateOnLight: Color = darkSquare,
     val coordinateOnDark: Color = lightSquare,
     val texture: BoardTexture = BoardTexture.Flat,
 ) {
     companion object {
+
+        /** The arrows' colour on most themes: a deep green, 80% opaque. */
+        val DEFAULT_ARROW = Color(0xCC15781B)
+
+        /** The arrows' colour on the green and teal boards, where green would not stand out. */
+        val ORANGE_ARROW = Color(0xCCE8590C)
 
         /** The default: a brown board. */
         val Brown = BoardTheme(
@@ -103,6 +115,7 @@ data class BoardTheme(
             hint = Color(0xB31E88E5),
             wrongMove = Color(0xB3D32F2F),
             correctMove = Color(0xC02E7D32),
+            arrow = ORANGE_ARROW,
         )
 
         /** Light and mid grey. */
@@ -148,6 +161,7 @@ data class BoardTheme(
             hint = Color(0xB3F57C00),
             wrongMove = Color(0xB3D32F2F),
             correctMove = Color(0xC02E7D32),
+            arrow = ORANGE_ARROW,
         )
     }
 }
@@ -226,4 +240,20 @@ object BoardTestTags {
 
     /** The dimmed board behind the promotion chooser. Tapping it cancels the promotion. */
     const val PromotionCancel = "promotion-cancel"
+
+    /**
+     * The layer with the player's arrows, on a board that takes them. It carries
+     * [BoardSemantics.Arrows] and, while one is being started, [BoardSemantics.ArrowFrom].
+     */
+    const val Arrows = "board-arrows"
+}
+
+/** What the board tells UI tests beyond its test tags. */
+object BoardSemantics {
+
+    /** The arrows on the board, oldest first, each as its two squares: "e2e4". */
+    val Arrows = SemanticsPropertyKey<List<String>>("BoardArrows")
+
+    /** The square an arrow is being started from, such as "e2"; not set while none is. */
+    val ArrowFrom = SemanticsPropertyKey<String>("BoardArrowFrom")
 }
