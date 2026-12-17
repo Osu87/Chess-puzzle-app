@@ -180,6 +180,10 @@ item in it is done. See [CLAUDE.md](CLAUDE.md) for the puzzle data and technical
 
 - [ ] **Owner only**: use the app on your phone for a while and list anything that feels wrong
 - [ ] Fix what that turns up
+  - [ ] Show the player's current rating on the puzzle screen while solving (**Decided**, asked for on 2026-12-17)
+    - Today the rating appears there only after a puzzle is finished, in the result line
+    - **Proposed**: one line near the board, "Your rating: 1614", written as on Home (with "?" while the rating is still provisional). It is there from the start of the puzzle, on rated, theme and review puzzles alike, and changes to the new rating as soon as the puzzle is finished; the result line keeps showing the change
+    - Done when: the rating is on screen for the whole puzzle, matches the one on Home, and updates straight after a rated puzzle ends without leaving the screen
 
 ## Versions
 
