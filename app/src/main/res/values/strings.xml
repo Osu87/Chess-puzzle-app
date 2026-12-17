@@ -130,8 +130,10 @@
     <string name="puzzle_result_win">Win</string>
     <string name="puzzle_result_draw">Draw (hint used)</string>
     <string name="puzzle_result_loss">Loss</string>
-    <!-- For example "Win +8 · Your rating: 1508" -->
-    <string name="puzzle_rating_change">%1$s %2$s · Your rating: %3$s</string>
+    <!-- The player's rating on the puzzle screen, as on Home: "Your rating: 1508" or "Your rating: 1508?" -->
+    <string name="puzzle_player_rating">Your rating: %1$s</string>
+    <!-- For example "Win +8": the rating line above already shows the new rating -->
+    <string name="puzzle_rating_change">%1$s %2$s</string>
     <string name="puzzle_hint_button">Hint</string>
     <string name="puzzle_solution_button">Show solution</string>
     <string name="puzzle_rating">Puzzle rating: %1$d</string>
@@ -143,8 +145,8 @@
     <string name="puzzle_back_home">Back to Home</string>
     <string name="puzzle_mode_practice">Practising: %1$s</string>
     <string name="puzzle_mode_review">Reviewing failed puzzles</string>
-    <!-- For example "Win · Review: your rating stays 1508" -->
-    <string name="puzzle_review_result">%1$s · Review: your rating stays %2$s</string>
+    <!-- For example "Win · Review: your rating stays the same" -->
+    <string name="puzzle_review_result">%1$s · Review: your rating stays the same</string>
     <string name="puzzle_themes">Themes: %1$s</string>
     <string name="puzzle_opening">Opening: %1$s</string>
     <string name="puzzle_failed">The puzzle could not be loaded.</string>

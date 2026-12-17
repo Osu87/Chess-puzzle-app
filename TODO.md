@@ -180,10 +180,12 @@ item in it is done. See [CLAUDE.md](CLAUDE.md) for the puzzle data and technical
 
 - [ ] **Owner only**: use the app on your phone for a while and list anything that feels wrong
 - [ ] Fix what that turns up
-  - [ ] Show the player's current rating on the puzzle screen while solving (**Decided**, asked for on 2026-12-17)
+  - [x] Show the player's current rating on the puzzle screen while solving (**Decided**, asked for on 2026-12-17)
     - Today the rating appears there only after a puzzle is finished, in the result line
     - **Proposed**: one line near the board, "Your rating: 1614", written as on Home (with "?" while the rating is still provisional). It is there from the start of the puzzle, on rated, theme and review puzzles alike, and changes to the new rating as soon as the puzzle is finished; the result line keeps showing the change
+    - **Proposed**: the line is the first one under the board (beside it in landscape), above the status. It changes the moment the result is written, which for a loss is the first wrong move or "Show solution", not only at the end. The result line now gives only the result and the change ("Win +8"; on a review puzzle "Win · Review: your rating stays the same"), so the new rating is said once, on the rating line
     - Done when: the rating is on screen for the whole puzzle, matches the one on Home, and updates straight after a rated puzzle ends without leaving the screen
+    - Done (2026-12-17): checked on the emulator: "Your rating: 1500?" before the first move, "1276?" straight after showing the solution, the same as Home afterwards
   - [ ] A "Previous puzzle" button on the puzzle screen (**Decided**, asked for on 2026-12-17)
     - **Proposed**: it opens the puzzle done before the one on screen, as it ended: the final position with its result, the moves to step through and "Analyse with Stockfish". Looking at it is not a new attempt: it adds nothing to the history and never changes the rating
     - **Proposed**: pressing it again goes further back through the puzzles done, and "Next puzzle" comes forward again. A puzzle left unfinished to look back is kept as it was and is the one "Next puzzle" returns to; leaving it this way does not count as a try

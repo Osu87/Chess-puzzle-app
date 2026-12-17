@@ -8,10 +8,15 @@ import io.github.osu87.chesspuzzles.data.progress.AttemptRecording
 import io.github.osu87.chesspuzzles.data.progress.DecidedResult
 import io.github.osu87.chesspuzzles.data.progress.RecordedResult
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
 
 /** The progress database in memory, with the same rating rules. Attempt ids are 1, 2, 3, .... */
 internal class FakeRecorder(private val writeMillis: Long = 0) : AttemptRecorder {
-    var rating: PlayerRating = PlayerRating.NEW_PLAYER
+    /** The rating as a flow, like `ProgressRepository.rating`. */
+    val ratingFlow = MutableStateFlow(PlayerRating.NEW_PLAYER)
+    var rating: PlayerRating
+        get() = ratingFlow.value
+        set(value) { ratingFlow.value = value }
     val attempts = mutableListOf<PuzzleAttempt>()
     var results = 0
     var finishes = 0

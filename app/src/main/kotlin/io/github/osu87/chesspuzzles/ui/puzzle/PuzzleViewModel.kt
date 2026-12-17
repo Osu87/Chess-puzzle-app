@@ -26,9 +26,12 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -86,6 +89,8 @@ enum class PuzzleStatus {
  * @property openingTags The puzzle's opening tags once it is over; empty until then.
  * @property finishedPuzzleId The puzzle's id once it is finished (solved, or its solution shown),
  *   for the analysis board; null until then.
+ * @property playerRating The player's rating now, shown for the whole puzzle as on Home; null
+ *   until it has been read. It changes as soon as a rated puzzle's result is written.
  */
 data class PuzzleUiState(
     val status: PuzzleStatus,
@@ -103,6 +108,7 @@ data class PuzzleUiState(
     val themes: List<String> = emptyList(),
     val openingTags: List<String> = emptyList(),
     val finishedPuzzleId: String? = null,
+    val playerRating: PlayerRating? = null,
 ) {
     /** True once the puzzle is over and only the next one is left to do. */
     val isOver: Boolean get() = status == PuzzleStatus.SOLVED || status == PuzzleStatus.SOLUTION_SHOWN
@@ -145,6 +151,8 @@ data class RatingChange(val before: PlayerRating, val after: PlayerRating)
  * @param origin How this screen's puzzles are picked; review puzzles don't change the rating.
  * @param originTag The theme or opening practised, for [PuzzleOrigin.THEME].
  * @param clock The time, in Unix milliseconds.
+ * @param playerRating The player's rating as it changes (the progress database's), shown above the
+ *   status line; empty in tests that don't need it.
  */
 class PuzzleViewModel(
     private val supplier: PuzzleSupplier,
@@ -155,6 +163,7 @@ class PuzzleViewModel(
     private val origin: PuzzleOrigin = PuzzleOrigin.RATED,
     private val originTag: String? = null,
     private val clock: () -> Long = System::currentTimeMillis,
+    playerRating: Flow<PlayerRating> = emptyFlow(),
 ) : ViewModel() {
 
     private val recordScope: CoroutineScope = recordScope ?: viewModelScope
@@ -183,9 +192,26 @@ class PuzzleViewModel(
 
     private var ratingChange: RatingChange? = null
 
+    /** The player's rating now, for every state published. */
+    private var currentRating: PlayerRating? = null
+
     init {
+        viewModelScope.launch { playerRating.collect(::showRating) }
         nextPuzzle()
     }
+
+    /** Shows [rating] as the player's rating, whatever else is on screen. */
+    private fun showRating(rating: PlayerRating) {
+        currentRating = rating
+        _state.update { it.copy(playerRating = rating) }
+    }
+
+    /** The empty state while loading, or with [status], keeping the side at the bottom and the rating. */
+    private fun empty(status: PuzzleStatus = PuzzleStatus.LOADING) = PuzzleUiState.Loading.copy(
+        status = status,
+        bottomSide = _state.value.bottomSide,
+        playerRating = currentRating,
+    )
 
     /** Leaves this puzzle and loads another. */
     fun nextPuzzle() {
@@ -195,7 +221,7 @@ class PuzzleViewModel(
         refusals = 0
         recording = null
         ratingChange = null
-        _state.value = PuzzleUiState.Loading.copy(bottomSide = _state.value.bottomSide)
+        _state.value = empty()
         val writes = lastWrite
         pending = viewModelScope.launch {
             // Pick with the rating and seen puzzles the last result left behind.
@@ -205,11 +231,11 @@ class PuzzleViewModel(
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                _state.value = PuzzleUiState.Loading.copy(status = PuzzleStatus.FAILED)
+                _state.value = empty(PuzzleStatus.FAILED)
                 return@launch
             }
             if (puzzle == null) {
-                _state.value = PuzzleUiState.Loading.copy(status = PuzzleStatus.NO_PUZZLES)
+                _state.value = empty(PuzzleStatus.NO_PUZZLES)
                 return@launch
             }
             val newSession = PuzzleSession(puzzle)
@@ -314,6 +340,8 @@ class PuzzleViewModel(
         lastWrite = write
         viewModelScope.launch {
             val recorded = write.await() ?: return@launch
+            // The new rating shows at once, without waiting for the database to say so.
+            showRating(recorded.ratingAfter)
             if (session === current) {
                 ratingChange = RatingChange(recorded.ratingBefore, recorded.ratingAfter)
                 publish()
@@ -403,6 +431,7 @@ class PuzzleViewModel(
             themes = if (puzzleState.isFinished) current.puzzle.themes else emptyList(),
             openingTags = if (puzzleState.isFinished) current.puzzle.openingTags else emptyList(),
             finishedPuzzleId = if (puzzleState.isFinished) current.puzzle.id else null,
+            playerRating = currentRating,
         )
     }
 }

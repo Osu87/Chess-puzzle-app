@@ -45,7 +45,9 @@ class PuzzleScreenTest {
     private fun show(vararg puzzles: Puzzle, settings: Settings = Settings()): PuzzleViewModel {
         val queue = ArrayDeque(puzzles.toList())
         lateinit var vm: PuzzleViewModel
-        rule.runOnUiThread { vm = PuzzleViewModel(PuzzleSupplier { queue.removeFirstOrNull() }, recorder) }
+        rule.runOnUiThread {
+            vm = PuzzleViewModel(PuzzleSupplier { queue.removeFirstOrNull() }, recorder, playerRating = recorder.ratingFlow)
+        }
         rule.setContent { ChessPuzzlesTheme { PuzzleScreen(vm, settings) } }
         return vm
     }
@@ -225,10 +227,13 @@ class PuzzleScreenTest {
             R.string.puzzle_rating_change,
             string(R.string.puzzle_result_win),
             RatingText.change(PlayerRating.NEW_PLAYER, after),
-            RatingText.of(after),
         )
         assertEquals(expected, text(PuzzleTestTags.RatingChange))
         assert(expected.contains("+")) { expected }
+        // The new rating is said once, on the rating line, not again in the result line.
+        val newRating = string(R.string.puzzle_player_rating, RatingText.of(after))
+        rule.waitUntil(5_000) { text(PuzzleTestTags.PlayerRating) == newRating }
+        assert(!expected.contains(RatingText.of(after))) { expected }
         // Over: only the next puzzle is left.
         rule.onNodeWithTag(PuzzleTestTags.Hint).assertDoesNotExist()
         rule.onNodeWithTag(PuzzleTestTags.Solution).assertDoesNotExist()
@@ -271,5 +276,28 @@ class PuzzleScreenTest {
         rule.onNodeWithTag(PuzzleTestTags.Next).assertIsEnabled()
         assertEquals(PuzzleResult.LOSS, recorder.attempts.single().result)
         assert(text(PuzzleTestTags.RatingChange).startsWith(string(R.string.puzzle_result_loss)))
+    }
+
+    @Test
+    fun theRatingLineIsThereBeforeTheFirstMoveAndChangesWithTheResult() {
+        recorder.rating = PlayerRating(1614.0, 150.0, 0.06)
+        show(AppTestPuzzles.MATE_IN_TWO)
+        // Before the opponent's first move, written as on Home: provisional, so with "?".
+        waitForStatus(string(R.string.puzzle_you_play, white))
+        assertEquals(string(R.string.puzzle_player_rating, "1614?"), text(PuzzleTestTags.PlayerRating))
+        rule.onNodeWithTag(PuzzleTestTags.PlayerRating).assertIsDisplayed()
+
+        waitForStatus(string(R.string.puzzle_your_turn, white))
+        tap("b7", "b8") // wrong: a loss, written at once
+        rule.waitUntil(5_000) { recorder.attempts.isNotEmpty() }
+        val after = recorder.rating
+        assert(after.rating < 1614.0)
+        val expected = string(R.string.puzzle_player_rating, RatingText.of(after))
+        rule.waitUntil(5_000) { text(PuzzleTestTags.PlayerRating) == expected }
+        rule.waitUntil(5_000) { rule.onAllNodesWithTag(PuzzleTestTags.RatingChange).fetchSemanticsNodes().isNotEmpty() }
+        assertEquals(
+            string(R.string.puzzle_rating_change, string(R.string.puzzle_result_loss), RatingText.change(PlayerRating(1614.0, 150.0, 0.06), after)),
+            text(PuzzleTestTags.RatingChange),
+        )
     }
 }

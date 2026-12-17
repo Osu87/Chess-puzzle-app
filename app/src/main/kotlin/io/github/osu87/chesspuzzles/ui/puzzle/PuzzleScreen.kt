@@ -46,6 +46,7 @@ import io.github.osu87.chesspuzzles.ui.board.PieceColor
 object PuzzleTestTags {
     const val Status = "puzzle-status"
     const val Rating = "puzzle-rating"
+    const val PlayerRating = "puzzle-player-rating"
     const val RatingChange = "puzzle-rating-change"
     const val Hint = "puzzle-hint"
     const val Solution = "puzzle-solution"
@@ -59,8 +60,10 @@ object PuzzleTestTags {
 }
 
 /**
- * The puzzle screen: what is being practised (unless it is normal rated play), a line of text
- * saying what is going on, the board, and its buttons.
+ * The puzzle screen: what is being practised (unless it is normal rated play), the board, the
+ * player's rating (written as on Home), a line of text saying what is going on, and the buttons.
+ * Once a result is known a line under the status gives it with the rating change; the rating line
+ * above already shows the new rating, so that line doesn't repeat it.
  *
  * @param mode Which puzzles these are; it should match the view model's supplier and origin.
  * @param onBack Leaves the screen; offered when no puzzle is left. Null to offer nothing.
@@ -100,6 +103,7 @@ fun PuzzleScreen(
     }
 
     val controls: @Composable ColumnScope.() -> Unit = {
+        PlayerRatingLine(state)
         StatusText(state, mode)
         if (state.status == PuzzleStatus.NO_PUZZLES && onBack != null) {
             Button(onClick = onBack, modifier = Modifier.fillMaxWidth().testTag(PuzzleTestTags.Back)) {
@@ -202,6 +206,21 @@ private fun ModeLine(mode: PuzzleMode) {
     )
 }
 
+/**
+ * "Your rating: 1523", or "1523?" while provisional, as on Home. Blank (but there, so nothing below
+ * moves) until the rating has been read.
+ */
+@Composable
+private fun PlayerRatingLine(state: PuzzleUiState) {
+    val rating = state.playerRating
+    Text(
+        text = if (rating == null) "" else stringResource(R.string.puzzle_player_rating, RatingText.of(rating)),
+        style = MaterialTheme.typography.bodyLarge,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.testTag(PuzzleTestTags.PlayerRating),
+    )
+}
+
 @Composable
 private fun StatusText(state: PuzzleUiState, mode: PuzzleMode) {
     val side = stringResource(if (state.solverSide == PieceColor.White) R.string.side_white else R.string.side_black)
@@ -248,16 +267,12 @@ private fun StatusText(state: PuzzleUiState, mode: PuzzleMode) {
                 },
             )
             Text(
+                // The new rating itself is on the rating line above.
                 text = if (mode == PuzzleMode.Review) {
                     // Review puzzles don't change the rating: say so instead of showing a change.
-                    stringResource(R.string.puzzle_review_result, resultText, RatingText.of(change.after))
+                    stringResource(R.string.puzzle_review_result, resultText)
                 } else {
-                    stringResource(
-                        R.string.puzzle_rating_change,
-                        resultText,
-                        RatingText.change(change.before, change.after),
-                        RatingText.of(change.after),
-                    )
+                    stringResource(R.string.puzzle_rating_change, resultText, RatingText.change(change.before, change.after))
                 },
                 style = MaterialTheme.typography.bodyLarge,
                 fontWeight = FontWeight.Medium,

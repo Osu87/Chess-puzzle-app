@@ -46,6 +46,7 @@ class PuzzleViewModelTest {
             timings = timings,
             loadDispatcher = dispatcher,
             clock = { testScheduler.currentTime },
+            playerRating = recorder.ratingFlow,
         )
     }
 
@@ -480,5 +481,64 @@ class PuzzleViewModelTest {
         assertEquals(listOf("Sicilian_Defense", "Sicilian_Defense_Najdorf_Variation"), vm.state.value.openingTags)
         assertEquals(listOf("Mate in 2", "Short puzzle"), PuzzleTagsText.themes(vm.state.value.themes))
         assertEquals("Sicilian Defense: Najdorf Variation", PuzzleTagsText.opening(vm.state.value.openingTags))
+    }
+
+    // The player's rating on screen.
+
+    @Test
+    fun thePlayersRatingIsShownFromTheStartAndChangesAsSoonAsARatedPuzzleEnds() = runTest(dispatcher) {
+        val recorder = FakeRecorder()
+        recorder.rating = PlayerRating(1614.0, 60.0, 0.06)
+        val vm = model(AppTestPuzzles.MATE_IN_TWO, AppTestPuzzles.TWO_MATES, recorder = recorder)
+        runCurrent()
+        assertEquals(PuzzleStatus.OPPONENT_FIRST, vm.state.value.status)
+        assertEquals(PlayerRating(1614.0, 60.0, 0.06), vm.state.value.playerRating, "before the first move")
+        advanceTimeBy(timings.firstMoveMillis + 1)
+        vm.onMove(move("h1h5"))
+        assertEquals(1614.0, vm.state.value.playerRating?.rating, "while solving")
+
+        advanceTimeBy(timings.replyMillis + 1)
+        vm.onMove(move("b7g7"))
+        runCurrent()
+        val after = recorder.rating
+        assertTrue(after.rating > 1614.0)
+        assertEquals(after, vm.state.value.playerRating, "the new rating, straight after the end")
+        assertEquals(after, vm.state.value.ratingChange?.after)
+
+        vm.nextPuzzle()
+        assertEquals(after, vm.state.value.playerRating, "also while the next one loads")
+        runCurrent()
+        assertEquals(after, vm.state.value.playerRating)
+    }
+
+    @Test
+    fun theRatingLineFollowsTheDatabaseEvenBeforeThePuzzleEnds() = runTest(dispatcher) {
+        val recorder = FakeRecorder()
+        val vm = model(AppTestPuzzles.MATE_IN_TWO, recorder = recorder)
+        waitForFirstMove(vm)
+        assertEquals(PlayerRating.NEW_PLAYER, vm.state.value.playerRating)
+        // A loss is written at the first wrong move: the rating line changes then.
+        vm.onMove(move("b7b8"))
+        runCurrent()
+        assertTrue(vm.state.value.playerRating!!.rating < 1500.0)
+        assertEquals(recorder.rating, vm.state.value.playerRating)
+    }
+
+    @Test
+    fun aReviewPuzzleShowsTheRatingAndLeavesItAlone() = runTest(dispatcher) {
+        val recorder = FakeRecorder()
+        val queue = ArrayDeque(listOf(AppTestPuzzles.MATE_IN_TWO))
+        val vm = PuzzleViewModel(
+            supplier = PuzzleSupplier { queue.removeFirstOrNull() },
+            recorder = recorder,
+            timings = timings,
+            loadDispatcher = dispatcher,
+            origin = PuzzleOrigin.REVIEW,
+            playerRating = recorder.ratingFlow,
+        )
+        waitForFirstMove(vm)
+        assertEquals(PlayerRating.NEW_PLAYER, vm.state.value.playerRating)
+        solveMateInTwo(vm)
+        assertEquals(PlayerRating.NEW_PLAYER, vm.state.value.playerRating)
     }
 }

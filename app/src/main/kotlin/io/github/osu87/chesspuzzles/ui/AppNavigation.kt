@@ -148,6 +148,7 @@ fun ChessPuzzlesAppUi(initialSettings: Settings = SettingsRepository.DEFAULTS) {
                         supplier = container.puzzleSupplier,
                         recorder = container.progress,
                         recordScope = container.appScope,
+                        playerRating = container.progress.rating,
                     )
                 }
                 PuzzleScreen(viewModel, settings, onBack = { navController.popBackStack() }, onAnalyse = openAnalysis)
@@ -176,6 +177,7 @@ fun ChessPuzzlesAppUi(initialSettings: Settings = SettingsRepository.DEFAULTS) {
                         supplier = container.practiceSupplier(mode.tag),
                         recorder = container.progress,
                         recordScope = container.appScope,
+                        playerRating = container.progress.rating,
                         origin = mode.origin,
                         originTag = mode.originTag,
                     )
@@ -214,6 +216,7 @@ fun ChessPuzzlesAppUi(initialSettings: Settings = SettingsRepository.DEFAULTS) {
                         supplier = container.reviewSupplier(route.startWith),
                         recorder = container.progress,
                         recordScope = container.appScope,
+                        playerRating = container.progress.rating,
                         origin = PuzzleMode.Review.origin,
                     )
                 }
