@@ -194,6 +194,13 @@ item in it is done. See [CLAUDE.md](CLAUDE.md) for the puzzle data and technical
     - **Proposed**: a setting under Settings > Board, "Board position: top / centre / bottom", top by default (as now, with the empty space at the bottom). Centre puts the board and its buttons together in the middle, with the same space above and below. Bottom moves them down against the bottom edge, with the empty space at the top, so they are easier to reach with a thumb. The board stays above its buttons in all three
     - **Proposed**: it applies to the puzzle screen and the analysis screen. It changes nothing in landscape, or when the content is taller than the screen and scrolls (a small screen or large text)
     - Done when: each of the three choices puts the free space where it says on both screens and nothing is cut off; the change shows straight away and is kept after the app restarts
+  - [ ] Draw temporary arrows on the board to picture moves (**Decided**, asked for on 2026-12-17)
+    - **Decided**: to draw an arrow the player first holds the piece down, or double-taps it, and then moves; a setting chooses which of these starts an arrow: hold, double tap, or both
+    - **Proposed**: after the hold or the double tap, the next drag from that piece, or the next tap on a square, draws an arrow from the piece's square to that square instead of playing a move. A plain tap or an immediate drag still moves the piece exactly as before
+    - **Proposed**: an arrow can start from any piece of either colour and point at any square, legal move or not, so replies and plans can be drawn too. Arrows are straight, see-through and drawn over the pieces, in a colour that shows on every board theme
+    - **Proposed**: arrows are temporary: drawing the same arrow again removes it, and all of them go when a move is played on the board or another puzzle opens. They are never saved, and drawing one is not a move or a try and never affects the result or the rating
+    - **Proposed**: they work on the puzzle board and the analysis board. The setting is under Settings > Board, "Draw arrows with: hold / double tap / both", both by default; there is no "off" choice
+    - Done when: with each of the three settings, the chosen gesture draws an arrow and the other one does not; tapping and dragging still move pieces as before; arrows disappear when a move is played or the puzzle changes; the setting is kept after the app restarts
 
 ## Versions
 
